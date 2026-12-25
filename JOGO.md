@@ -4,7 +4,7 @@ Crie uma família de gatos gigantes. A casa não aguenta para sempre.
 
 ## Primeira partida
 
-Extraia o ZIP, abra **MiauBoom.rbxlx** no [Roblox Studio](https://create.roblox.com/docs/studio/setup) e pressione **F5** (Play). A casa é um diorama 3D desenhado no cliente quando o jogo começa. No editor aparece só a base de spawn. Cada jogador vê a própria casa.
+Extraia o ZIP, abra **MiauBoom.rbxlx** no [Roblox Studio](https://create.roblox.com/docs/studio/setup) e pressione **F5** (Play). A casa é um diorama 3D desenhado no cliente quando o jogo começa. O projeto não gera avatar nem ilha de spawn. Toque no gato para fazer carinho, nos potes para alimentar e dar água, na bola para brincar, na cama para dormir e nas sujeiras para limpar. O carinho é visual e não dá moedas. Cada jogador vê a própria casa.
 
 1. Digite um nome de até 14 caracteres e toque em **Nomear**. A primeira geração começa com o gato Mimo.
 2. Dê comida e água. Limpe o cocô e o xixi que aparecerem ao lado dos potes. Brinque e coloque o gato para dormir. Os números são níveis de satisfação. Acima de 75% a ação fica indisponível. A cada cinco segundos os níveis diminuem. Não há penalidade offline.

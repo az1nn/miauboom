@@ -1,3 +1,4 @@
+require("./care")
 local R = require("../src/shared/Rules")
 local p, q = R.new(), R.new()
 for _, v in { 0, 7, 1.2, 0 / 0, "1", {}, false } do

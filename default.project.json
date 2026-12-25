@@ -12,76 +12,16 @@
         "$path": "src/shared"
       }
     },
-    "StarterPlayer": {
-      "StarterPlayerScripts": {
-        "Client": {
-          "$path": "src/client"
-        }
+    "Players": {
+      "$className": "Players",
+      "$properties": {
+        "CharacterAutoLoads": false
       }
     },
-    "Workspace": {
-      "Island": {
-        "$className": "Part",
-        "$properties": {
-          "Anchored": true,
-          "Size": [
-            96,
-            4,
-            96
-          ],
-          "Color": [
-            0.16,
-            0.32,
-            0.34
-          ],
-          "Material": "Slate",
-          "CFrame": [
-            0,
-            -2,
-            0,
-            1,
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            0,
-            1
-          ]
-        }
-      },
-      "Start": {
-        "$className": "SpawnLocation",
-        "$properties": {
-          "Anchored": true,
-          "Size": [
-            9,
-            1,
-            9
-          ],
-          "Neutral": true,
-          "Duration": 0,
-          "Color": [
-            0.75,
-            0.94,
-            0.87
-          ],
-          "CFrame": [
-            0,
-            0.5,
-            0,
-            1,
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            0,
-            1
-          ]
-        }
+    "ReplicatedFirst": {
+      "$className": "ReplicatedFirst",
+      "Client": {
+        "$path": "src/client"
       }
     }
   }
