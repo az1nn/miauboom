@@ -1,0 +1,59 @@
+name: MiauBoom
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Digite PUBLICAR para atualizar o jogo de testes
+        required: true
+        default: SOMENTE-BUILD
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned tools
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 https://github.com/rojo-rbx/rojo/releases/download/v7.5.1/rojo-7.5.1-linux-x86_64.zip -o rojo.zip
+          curl -fsSL --retry 3 https://github.com/luau-lang/luau/releases/download/0.680/luau-ubuntu.zip -o luau.zip
+          echo '0d600df6c4c48a9d09c701d0c2a109c55c2db833cd9766fd7d1e6e2684843d53  rojo.zip' | sha256sum -c -
+          echo '592487720dbd6fbfa3a9f50bdc096e410243d71bf10e515d3333a81796eda75f  luau.zip' | sha256sum -c -
+          unzip -o rojo.zip
+          unzip -o luau.zip
+          chmod +x rojo luau luau-compile
+          echo "$PWD" >> "$GITHUB_PATH"
+      - name: Compile, test and build
+        run: |
+          python3 tools/test_publish.py
+          luau-compile --null src/*/*.luau
+          luau tests/progress.luau
+          luau tests/save.luau
+          rojo build -o MiauBoom.rbxlx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MiauBoom
+          path: MiauBoom.rbxlx
+  publish:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm == 'PUBLICAR' && github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    environment: roblox-dev
+    concurrency: roblox-dev
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: MiauBoom
+      - name: Publicar no Roblox DEV
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          ROBLOX_PLACE_ID: ${{ vars.ROBLOX_PLACE_ID }}
+        run: python3 tools/publish.py
