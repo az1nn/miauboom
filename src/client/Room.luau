@@ -49,20 +49,22 @@ local function cat(world, coat)
     model.Parent = world
     return model
 end
-return function(view)
+return function(view, goal)
     local world = Instance.new("WorldModel", view)
     local camera = Instance.new("Camera", view)
-    camera.FieldOfView = 39
-    camera.CFrame = CFrame.lookAt(V(0, 9, 21), V(0, 3, 0))
+    camera.FieldOfView = 35
+    camera.CFrame = CFrame.lookAt(V(0, 8, 19), V(0, 3, 0))
     view.CurrentCamera = camera
     view.Ambient = rgb(190, 178, 184)
     view.LightDirection = V(-0.4, -1, -0.6)
     local house, pet, pee, poop, explosion, twins
-    local start = 0
+    local ball, heart
+    local start = -10
     local motion = 0
     local scale = 1
     local function build(c)
         world:ClearAllChildren()
+        start = -10
         explosion = nil
         twins = nil
         house = Instance.new("Model", world)
@@ -86,10 +88,38 @@ return function(view)
             block(k * 5, 0.36, 2.8, 2, 0.7, 1.55, if k == 1 then pink else rgb(80, 159, 212))
             block(k * 5, 0.74, 2.8, 1.62, 0.1, 1.2, if k == 1 then rgb(139, 77, 48) else rgb(128, 233, 255))
         end
-        block(0, 0.045, 0, 8, 0.09, 6, rgb(101, 180, 160))
+        -- Tapete de duas cores, rodapé e cortinas.
+        local function round(x, y, z, w, h, d, tint)
+            return piece(house, V(w,h,d), F(x,y,z), tint, true)
+        end
+        block(0, 0.4, -4.6, 16, 0.8, 0.2, cream)
+        for _, k in { -1, 1 } do
+            block(k*4.8, 1.99, -4.3, 4.2, 0.22, 0.8, cream)
+            for _, j in { -1, 1 } do
+                block(k*4.8 + j*1.72, 4.24, -4.18, 0.5, 4, 0.34, pink, j*0.07)
+            end
+            block(k*4.8, 6.3, -4.24, 4.2, 0.32, 0.37, pink)
+        end
+        round(0, 0.03, 0, 10, 0.15, 7, cream)
+        round(0, 0.08, 0, 9.4, 0.16, 6.4, rgb(116, 203, 185))
+        -- Bola de lã e caminha com almofada.
+        ball = round(-6, 0.9, -1.6, 1.8, 1.8, 1.8, rgb(180, 110, 220))
+        round(5.9, 0.43, -1.7, 3.9, 0.92, 3.4, rgb(177, 122, 211))
+        round(5.9, 0.85, -1.7, 3.5, 0.7, 3, cream)
+        round(5.9, 1.1, -2.6, 3.6, 1.45, 1.2, rgb(237, 181, 245))
+        for j = -1, 1 do
+            round(5 + j*0.43, 0.86, 2.8, 0.46, 0.4, 0.46, rgb(169, 92, 47))
+        end
+        heart = Instance.new("Model", world)
+        for _, k in { -1, 1 } do
+            piece(heart, V(0.56,0.56,0.3), F(k*0.21,0.2,0), pink, true)
+        end
+        piece(heart, V(0.64,0.64,0.2), A(0,0,math.pi/4), pink)
+        heart.WorldPivot = F()
+        heart:PivotTo(F(0,-30,0))
         pet = cat(world, coats[c.coat])
-        pee = piece(world, V(1.7, 0.14, 1.2), F(-2.9, 0.19, 3.4), rgb(255, 211, 64), true)
-        poop = piece(world, V(1, 0.8, 1), F(2.9, 0.46, 3.4), rgb(119, 69, 47), true)
+        pee = piece(world, V(1.7, 0.14, 1.2), F(-2.55, 0.19, 3.4), rgb(255, 211, 64), true)
+        poop = piece(world, V(1, 0.8, 1), F(2.55, 0.46, 3.4), rgb(119, 69, 47), true)
     end
     game:GetService("RunService").RenderStepped:Connect(function()
         local t = os.clock()
@@ -116,20 +146,34 @@ return function(view)
             end
         elseif pet then
             local dt = t - start
-            local jump = if dt < 1 and motion == 3 then math.abs(math.sin(dt * math.pi * 2)) * 1.4 else 0
-            local roll = if dt < 1.5 and motion == 4 then 1.3 else 0.04 * math.sin(t * 2)
-            local nod = if dt < 1 and motion <= 2 then 0.22 * math.sin(dt * 12) else 0
-            pet:PivotTo(F(0, 0.15 + jump + math.abs(roll) * scale, 0) * A(nod, 0.1 * math.sin(t), roll))
+            local pulse = math.sin(math.pi * math.clamp(dt / 1.6, 0, 1)) ^ 2
+            local play = if motion == 3 then pulse else 0
+            local nap = if motion == 4 then pulse else 0
+            local meal = if motion == 1 or motion == 2 then pulse else 0
+            local love = if motion == 7 then pulse else 0
+            local clean = if motion == 5 or motion == 6 then pulse else 0
+            local x = (if motion == 1 then 1 else -1) * meal * 4.8 - play * 2.3 + nap * 4.5
+            local jump = play * math.abs(math.sin(dt * 8)) * 1.4 + love * 0.38
+            local roll = 0.035 * math.sin(t*2) - nap * 1.2 + love * 0.15 + clean * math.sin(dt*13)*0.15
+            local nod = meal * (0.33 + 0.17 * math.sin(dt*14))
+            local y = 0.18 + jump + math.abs(roll) * scale + nap * 0.94
+            pet:PivotTo(F(x, y, meal*1.64 - nap*1.65) * A(nod, 0.1*math.sin(t), roll))
+            ball.CFrame = F(-6 + 2.7*play, 0.9 + jump*play, -1.6 + 3*play)
+            if love > 0 then
+                heart:PivotTo(F(-1.6, math.min(7.2, 3.3*scale) + dt, 2.8))
+            else
+                heart:PivotTo(F(0,-30,0))
+            end
         end
     end)
-    return function(c, action, i)
+    local function update(c, action, i)
         if not house or action == "pick" then
             build(c)
         end
         if explosion then
             return
         end
-        scale = 1.03 + c.xp / 120 * 1.62
+        scale = 1.24 + c.xp / goal * 1.41
         pet:ScaleTo(scale)
         pee.Transparency = if c.pee then 0 else 1
         poop.Transparency = if c.poop then 0 else 1
@@ -139,6 +183,7 @@ return function(view)
         end
         if c.phase == "choose" then
             start = os.clock()
+            heart:Destroy()
             pee:Destroy()
             poop:Destroy()
             explosion = { left = c.coat % 3 + 1, right = (c.coat + 1) % 3 + 1 }
@@ -154,4 +199,11 @@ return function(view)
             end
         end
     end
+    local function petCat()
+        if not pet or explosion or os.clock() - start < 1.6 then return false end
+        motion = 7
+        start = os.clock()
+        return true
+    end
+    return update, petCat
 end
