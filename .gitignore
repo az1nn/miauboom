@@ -1,0 +1,6 @@
+*.rbxl*
+*.lock
+.env*
+.DS_Store
+web/node_modules/
+__pycache__/
