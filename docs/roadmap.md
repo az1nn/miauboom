@@ -2,6 +2,8 @@
 ## Regra de execução
 Gates por feature, revisão exata, sem progresso presumido. Dependências são de domínio, não apenas de calendário. Marcos foram agrupados por entrega; não prometem prazo/datas. Nenhuma publicação automática.
 
+**Desenvolvimento contínuo (26/12/2026):** gates de homologação registram evidências e controlam promoção/release, não impedem implementar o próximo marco quando a dependência técnica estiver pronta. A execução de PRs ordinários não exige nova aprovação; seguir a [política SIGA local](../.github/skills/siga/SKILL.md). M0 pode permanecer não homologado enquanto M1 é implementado; testes reais e falhas permanecem rastreados. Não promover funcionalidades inseguras ou sem autorização de publicação.
+
 | Marco | Specs | Entrega verificável | Gate |
 |---|---|---|---|
 | M0 Baseline | MB-001 | Build, CI, Studio, isolamento e DataStore testado | MB-001 ACs; acesso real ou BLOCKED |
