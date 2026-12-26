@@ -56,3 +56,58 @@ No Studio privado, executar com o build do SHA registrado:
    screenshots em `evidence/MB-012-AC2/`.
 
 Sem Studio/DataStore real, o resultado correto continua `BLOCKED`.
+
+## Próximos gates
+
+### MB-012-AC3 — social/multiplayer
+
+No mesmo build DEV privado, testar 2, 4 e 8 jogadores:
+
+- opt-in, consentimento, revogação, saída e desconexão;
+- projeção sem coins, stats, UserId, nome não filtrado ou comandos do dono;
+- `view`/reação predefinida permitidos; `care`, `buy`, `place` e `pick` do dono rejeitados;
+- coop limitado a +1 moeda para ajudante, +1 crescimento para dono, cap de 95% e BOOM somente pelo dono;
+- fallback solo após qualquer falha.
+
+### MB-012-AC4 — performance do dispositivo alvo
+
+Registrar no aparelho acordado, para portrait e landscape:
+
+- fabricante/modelo/OS, versão do Roblox, SHA e resolução;
+- load time, FPS/frame time, memória, crash count e input stalls;
+- cuidado, BOOM, `choose`, decoração e reconnect;
+- perfil bruto exportado como artefato. Não converter medição ausente em meta universal.
+
+### MB-012-AC5 — kill switch e rollback
+
+No DEV privado:
+
+1. Com dados existentes, desligar `visits`, `premiumCosmetics` e `cozyAssets`.
+2. Reconectar e confirmar perfil, inventário, família e entitlements preservados.
+3. Reconstruir o build anterior por `git revert`, validar leitura do schema antigo e
+   ownership, sem downgrade destrutivo.
+4. Anexar SHA antes/depois, logs e snapshots confirmados.
+
+### MB-012-AC6 — revisão humana, segurança e acessibilidade
+
+Anexar checklist assinado para:
+
+- filtro de nomes e snapshots sociais;
+- classificação infantil, moderação, assets/licenças e thumbnail;
+- safe area, teclado, portrait/landscape, alvo mínimo, reduced motion e som;
+- ausência de chat/convite/loja obrigatórios e ausência de progressão paga.
+
+### MB-012-AC7 — Creator Analytics
+
+No universo privado, exportar eventos e schema/version:
+
+- taxonomy allowlisted, sem UserId, nome, texto livre, inventário bruto ou terceiros;
+- denominadores de sessão/coorte e janelas D1/D7;
+- amostra abaixo de 30 reportada como `N/A`;
+- sink indisponível sem bloquear gameplay.
+
+### MB-012-AC8 — autorização do proprietário
+
+Registrar autorização explícita do proprietário do universo para o SHA testado,
+com identidade, timestamp, ambiente, escopo DEV/público e referência ao artefato.
+Sem essa autorização, o resultado obrigatório é `BLOCKED`.
