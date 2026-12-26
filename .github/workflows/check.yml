@@ -30,11 +30,13 @@ jobs:
       - name: Compile, test and build
         run: |
           python3 tools/check_specs.py
+          node skills/roblox/tests/validate-siga-modes.mjs
           python3 tools/test_publish.py
           luau-compile --null src/*/*.luau
           luau tests/progress.luau
           luau tests/save.luau
           luau tests/care.luau
+          luau tests/telemetry.luau
           rojo build -o MiauBoom.rbxlx
       - uses: actions/upload-artifact@v4
         with:

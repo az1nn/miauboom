@@ -1,0 +1,45 @@
+local Telemetry = require("../src/server/Telemetry")
+local calls = {}
+local now = 100
+local t = Telemetry.new(function(event, properties)
+    table.insert(calls, {event = event, properties = properties})
+end, function() return now end)
+assert(t:ready())
+assert(not t:ready())
+assert(not t:care(0))
+assert(not t:care(7))
+assert(not t:care(0/0))
+assert(not t:care("name"))
+now += 3
+assert(t:care(1))
+assert(t:care(2))
+assert(#calls == 4)
+assert(calls[1].event == "session_ready")
+assert(calls[2].event == "first_care")
+assert(calls[2].properties.elapsed_seconds == 3)
+assert(calls[3].event == "care_completed")
+assert(calls[3].properties.care_kind == "food")
+assert(calls[4].properties.care_kind == "water")
+assert(t:saveResult("ok"))
+assert(not t:saveResult("private name"))
+assert(not t:saveResult({UserId = 1}))
+for _, e in calls do
+    assert(e.properties.schema_version == 1)
+    for k in e.properties do
+        assert(k == "schema_version" or k == "elapsed_seconds" or k == "care_kind" or k == "result")
+    end
+end
+local bad = Telemetry.new(function() error("sink unavailable") end, function() return now end)
+assert(not bad:ready())
+assert(not bad:ready())
+assert(not bad:care(1))
+local other = Telemetry.new(function(event, props)
+    table.insert(calls, {event = event, properties = props})
+end, function() return now end)
+assert(not other:care(1))
+assert(other:ready())
+now += 10000
+assert(other:care(6))
+assert(calls[#calls-1].properties.elapsed_seconds == 3600)
+assert(calls[#calls].properties.care_kind == "clean_poop")
+print("PASS: telemetry allowlist, session dedupe, elapsed bounds, invalid inputs, sink failure")
