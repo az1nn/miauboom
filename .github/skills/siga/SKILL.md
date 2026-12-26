@@ -58,6 +58,16 @@ VERIFY-FIRST
 
 ---
 
+## Política local de desenvolvimento contínuo — aprovada pelo proprietário (26/12/2026)
+
+Esta regra específica do Miau Boom prevalece sobre a espera por aprovação, revisão ou homologação descrita nos exemplos genéricos deste protocolo e nos documentos SDD.
+
+- **SIGA não encerra o desenvolvimento por PR em aprovação, CI pendente, testes não executados ou ausência de Studio/Android.** Integre PRs ordinários quando mergeáveis e autorizados por esta política, sem solicitar nova aprovação a cada PR. Não force merges nem contorne proteção do GitHub.
+- Execute verificações automatizadas quando disponíveis, sem transformar a espera em bloqueio global. Registre PASS, FAIL, NOT_RUN e evidência indisponível separadamente. Falhas viram correção ou issue rastreável; prossiga em trabalho seguro e compatível, inclusive quando a homologação de um marco está pendente.
+- Dependência de implementação continua válida; dependência apenas de homologação não impede desenvolver o próximo incremento. Não declare implementação não homologada como validada. Não integre alteração sabidamente destrutiva, insegura ou incompatível; isole-a e continue em outra tarefa elegível.
+- WATCH é uma classificação de uma frente em espera, não uma obrigação de encerrar a sessão nem de ociosidade do projeto. Ao atingir uma fronteira, reconcilie e selecione a próxima frente sem sobreposição; preserve uma classificação por frente/execução.
+- Sem ratificação implícita de constituições ou decisões de domínio ainda não definidas. Publicação Roblox (/deploy), exposição pública, gastos e monetização continuam ações separadas e exigem autorização específica. Não solicite nova autorização para desenvolvimento ordinário.
+
 # SIGA — START PROTOCOL
 
 Ao receber `SIGA`:
