@@ -22,7 +22,7 @@ assert(not Protocol.parse({protocolVersion = 2, requestId = "stale-field", actio
 assert(not Protocol.parse({protocolVersion = 2, requestId = "forbidden", action = "care", input = function() end}))
 assert(not Protocol.parse({protocolVersion = 2, requestId = string.rep("x", 81), action = "care", input = 1}))
 assert(not Protocol.parse({protocolVersion = 2, requestId = "missing-input", action = "care"}))
-assert(Protocol.parse({protocolVersion = 2, requestId = "place-1", action = "place", input = {slot = "toy", itemId = "scratcher"}}))
+assert(Protocol.parse({protocolVersion = 2, requestId = "place-1", action = "place", input = {slot = "toy", itemId = "scratcher", layoutRevision = 0}}))
 assert(not Protocol.parse({protocolVersion = 2, requestId = "place-2", action = "place", input = {slot = "toy", itemId = "scratcher", price = 0}}))
 
 local session = {}

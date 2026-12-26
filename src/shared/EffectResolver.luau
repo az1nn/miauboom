@@ -1,9 +1,12 @@
 local shared = if script then script.Parent else nil
 local Catalog = require(if shared then shared.SkillCatalog else "./SkillCatalog")
+local CareConfig = require(if shared then shared.CareConfig else "./CareConfig")
 
 local Resolver = {}
 Resolver.version = 1
-Resolver.maxEnergyDiscount = 10
+Resolver.maxSkillEnergyDiscount = 10
+Resolver.maxAgilityDiscount = 5
+Resolver.maxEnergyDiscount = Resolver.maxSkillEnergyDiscount + Resolver.maxAgilityDiscount
 Resolver.maxRewardBonus = 3
 Resolver.maxGrowthBonus = 3
 
@@ -53,7 +56,7 @@ local function baseEnergy(context, action)
     if finite(context.energyCost) then return math.max(0, context.energyCost) end
     if finite(context.baseEnergyCost) then return math.max(0, context.baseEnergyCost) end
     if finite(context.baseEnergy) then return math.max(0, context.baseEnergy) end
-    return if action == "play" or action == "3" then 20 else 0
+    return if action == "play" or action == "3" then CareConfig.playEnergyCost else 0
 end
 
 local function addApplied(result, skillId, effectId)
@@ -93,7 +96,7 @@ function Resolver.compute(context)
                     local cap = math.max(0, numberOr(configured.cap, amount))
                     amount = math.min(amount, cap)
                     if configured.kind == "energy_discount" then
-                        result.energyDiscount = math.min(Resolver.maxEnergyDiscount, result.energyDiscount + amount)
+                        result.energyDiscount = math.min(Resolver.maxSkillEnergyDiscount, result.energyDiscount + amount)
                         addApplied(result, skillId, effectId)
                     elseif configured.kind == "reward_bonus" then
                         result.rewardBonus = math.min(Resolver.maxRewardBonus, result.rewardBonus + amount)
@@ -107,6 +110,9 @@ function Resolver.compute(context)
         end
     end
 
+    if matches(action, "play") then
+        result.energyDiscount += math.min(Resolver.maxAgilityDiscount, Catalog.capStat(context.agility) - 1)
+    end
     result.energyCost = math.max(0, result.energyCost - result.energyDiscount)
     result.reward = result.reward + result.rewardBonus
     result.growth = result.growth + result.growthBonus

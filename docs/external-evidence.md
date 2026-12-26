@@ -30,10 +30,11 @@ sessão real, crie `evidence/external.json` com o SHA exato do build testado:
 
 Regras:
 
-- `PASS` exige `checks` totalmente verdadeiros e pelo menos um artefato existente no
-  repositório; `buildSha` deve ser o `HEAD` testado.
+- `PASS` exige todos os checks específicos do gate ([lista canônica](../tools/check_external_evidence.py)),
+  valores verdadeiros e pelo menos um artefato existente no repositório; `buildSha`
+  deve ser o `HEAD` testado.
 - `BLOCKED` exige `reason` explícito e mantém o gate bloqueado.
-- Evidência inválida causa `NO-GO`, não `BLOCKED` silencioso.
+- Evidência inválida é reportada explicitamente e causa `NO-GO` no modo estrito.
 - Nunca use dados de produção, screenshots sem contexto ou logs de outro SHA.
 
 Validação:
@@ -43,9 +44,9 @@ python3 tools/check_external_evidence.py --sha "$(git rev-parse HEAD)"
 python3 tools/check_release.py --mode development
 ```
 
-`development` é não bloqueante: com implementação local válida e evidência externa
-ausente, retorna `DEV_READY` e lista `PENDING_EXTERNAL`. Falhas locais ou evidência
-malformada continuam `NO-GO`.
+`development` é não bloqueante: com implementação local válida e flags externas
+seguras, evidência ausente ou inválida retorna `DEV_READY` e lista `PENDING_EXTERNAL`.
+Falhas locais ou flags ativadas sem evidência continuam `NO-GO`.
 
 Antes de `/deploy`, usar o gate estrito:
 

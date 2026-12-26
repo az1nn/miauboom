@@ -2,158 +2,230 @@ local Players = game:GetService("Players")
 local storage = game:GetService("ReplicatedStorage")
 local text = game:GetService("TextService")
 local http = game:GetService("HttpService")
-local RunService = game:GetService("RunService")
-local R = require(storage.Shared.Rules)
-local Transport = require(storage.Shared.Transport)
-local Inventory = require(storage.Shared.Inventory)
-local Telemetry = require(script.Parent.Telemetry)
+local studio = game:GetService("RunService"):IsStudio()
+local shared = storage:WaitForChild("Shared")
+local Rules = require(shared.Rules)
+local Inventory = require(shared.Inventory)
+local CareConfig = require(shared.CareConfig)
+local FeatureFlags = require(shared.FeatureFlags)
 local Save = require(script.Parent.Save)
+local SessionWriter = require(script.Parent.SessionWriter)
 local CommandService = require(script.Parent.CommandService)
-local FeatureFlags = require(storage.Shared.FeatureFlags)
+local NameService = require(script.Parent.NameService)
+local Telemetry = require(script.Parent.Telemetry)
+local RobloxAnalytics = require(script.Parent.RobloxAnalytics)
 local VisitService = require(script.Parent.VisitService)
+local RobloxVillageWorld = require(script.Parent.RobloxVillageWorld)
+local PremiumService = require(script.Parent.PremiumService)
 
-local visitService = VisitService.new({flags = FeatureFlags})
-
+local store = if studio then nil else game:GetService("DataStoreService"):GetDataStore("MiauBoom_v1")
+local analytics = if studio then nil else game:GetService("AnalyticsService")
 local remote = Instance.new("RemoteEvent")
 remote.Name = "CatAction"
 local sessions = {}
-local studio = RunService:IsStudio()
-local store = if studio then nil else game:GetService("DataStoreService"):GetDataStore("MiauBoom_v1")
-local pending = 0
+local pending, shuttingDown = 0, false
+local features = {visits = FeatureFlags.visits, premiumCosmetics = FeatureFlags.premiumCosmetics, cozyAssets = FeatureFlags.cozyAssets}
 
-local function send(pl, session, message, action, input)
-    remote:FireClient(pl, session.profile, message, action, input)
+local function guid()
+    return http:GenerateGUID(false)
 end
 
-local function save(pl, session)
-    if not store or not session.profile or session.failed then return end
-    while session.writing do task.wait() end
-    if session.failed then return end
-    session.writing = true
-    local token = http:GenerateGUID(false)
-    local snapshot = http:JSONDecode(http:JSONEncode(session.profile))
-    local result = "unavailable"
-    for attempt = 1, 3 do
-        local ok, accepted, reason = pcall(Save.write, session, token, snapshot, os.time)
-        if ok and accepted then
-            result = "ok"
-            session.telemetry:saveResult(result)
-            session.writing = false
-            return
-        end
-        if ok and reason == "CONFLICT" then
-            result = "conflict"
-            break
-        end
-        if attempt < 3 then task.wait(attempt) end
+local function resolveSession(player)
+    local session = sessions[player]
+    return if session and session.profile and not session.failed and not session.closing then session else nil
+end
+
+local messages = {
+    INVALID_INPUT = "Essa ação não é válida.",
+    STALE_GENERATION = "A geração mudou. Confira o novo gato.",
+    STALE_REVISION = "O estado mudou. Confira os dados e tente de novo.",
+    INVALID_PHASE = "Conclua a escolha do filhote primeiro.",
+    NOT_ELIGIBLE = "Esse cuidado ou item não está disponível agora.",
+    NOT_AUTHORIZED = "Essa ação não está disponível.",
+    INSUFFICIENT_FUNDS = "Faltam moedas. Cuide do gatinho!",
+    NOT_OWNED = "A família ainda não tem esse item.",
+    RATE_LIMITED = "Um instante antes de tentar de novo.",
+    UNAVAILABLE = "Indisponível. Tente novamente.",
+    CONFLICT = "Essa ação já foi resolvida.",
+}
+
+local function ownerView(profile)
+    local cat, bag, family = profile.cat, profile.inventory, profile.family
+    return {
+        coins = profile.coins,
+        cat = {
+            name = if studio then cat.name else cat.filteredName or "Mimo",
+            catId = cat.catId, parentId = cat.parentId, generation = cat.generation,
+            stats = cat.stats, semanticStats = cat.semanticStats, coat = cat.coat, traits = cat.traits,
+            personalityId = cat.personalityId, xp = cat.xp, stage = cat.stage, needs = cat.needs,
+            pee = cat.pee, poop = cat.poop, phase = cat.phase, points = cat.points,
+            skills = cat.skills, skillIds = cat.skillIds, gifts = cat.gifts,
+            boomId = cat.boomId, boomOptions = cat.boomOptions, careCount = cat.careCount,
+        },
+        owned = profile.owned,
+        inventory = {owned = bag.owned, layout = bag.layout, layoutRevision = bag.layoutRevision},
+        family = {lineage = family.lineage, lineageSummary = family.lineageSummary, discoveredTraitIds = family.discoveredTraitIds},
+        ftue = profile.ftue, preferences = profile.preferences,
+        entitlements = profile.entitlements, cosmetic = profile.cosmetic,
+    }
+end
+
+local function send(session, response, action, message)
+    local player = session.player
+    if resolveSession(player) ~= session or session.committing then return end
+    response = response or {generation = session.profile.cat.generation, revision = session.commandRevision}
+    local accepted = response.status == "OK" and not response.replay
+    remote:FireClient(player, ownerView(session.profile), message or response.message or messages[response.reasonCode],
+        action or (if accepted then response.action else nil), if accepted then response.careIndex else nil, response, features)
+end
+
+local writer = SessionWriter.new(Save, guid, task.wait, os.time)
+local function syncFailure(session)
+    if session.failed and not session.closing and sessions[session.player] == session then
+        session.player:Kick("Não foi possível sincronizar o progresso. Entre de novo.")
     end
-    session.telemetry:saveResult(result)
-    session.failed = true
-    session.writing = false
-    warn("Falha ou conflito de gravação", pl.UserId)
-    if pl.Parent == Players then pl:Kick("Não foi possível sincronizar o progresso. Entre de novo.") end
 end
 
-local function join(pl)
-    if sessions[pl] then return end
-    local session = {last = -1, rename = -10, requests = {}, responses = {}}
-    session.telemetry = Telemetry.new(function() end, os.clock)
-    session.commandService = CommandService.new({
-        rules = R,
-        inventory = Inventory,
-        clock = os.clock,
-        telemetry = session.telemetry,
-        visits = visitService,
-        snapshot = function(profile) return profile end,
-    })
-    sessions[pl] = session
+local village = VisitService.new({
+    flags = FeatureFlags,
+    clock = os.clock,
+    newHandle = guid,
+    world = if FeatureFlags.visits then RobloxVillageWorld.new() else nil,
+    canInteract = RobloxVillageWorld.canInteract,
+    send = function(session, result)
+        send(session, {generation = session.profile.cat.generation, revision = session.commandRevision, result = result}, "visit")
+    end,
+    onReward = function(session, role)
+        if role == "owner" then
+            session.commandRevision += 1
+            session.revision = session.commandRevision
+            send(session)
+        end
+    end,
+})
+
+local premium = PremiumService.new({
+    flags = FeatureFlags,
+    marketplace = game:GetService("MarketplaceService"),
+    resolveSession = resolveSession,
+    resolveReceiptSession = function(userId)
+        local player = Players:GetPlayerByUserId(userId)
+        return player and resolveSession(player) or nil
+    end,
+    persist = function(session, candidate)
+        if resolveSession(session.player) ~= session or session.committing or session.premiumWriting then return false, "UNAVAILABLE" end
+        session.premiumWriting = true
+        local ok, result = writer:persist(session, candidate)
+        session.premiumWriting = false
+        if not ok then syncFailure(session) end
+        return ok, result
+    end,
+    notify = function(_, session, reason)
+        if reason == "GRANTED" then
+            session.commandRevision += 1
+            session.revision = session.commandRevision
+            session.telemetry:purchase()
+        end
+        send(session, nil, "premium", messages[reason])
+    end,
+})
+
+local names = NameService.new(function(session, name)
+    return text:FilterStringAsync(name, session.userId):GetNonChatStringForUserAsync(session.userId)
+end, function(session)
+    return resolveSession(session.player) == session
+end, os.clock, studio)
+
+local commands = CommandService.new({
+    rules = Rules, inventory = Inventory, visits = village, premium = premium, names = names,
+    persist = if store then function(session)
+        session.committing = true
+        local ok, result = writer:persist(session)
+        session.committing = false
+        if not ok then syncFailure(session) end
+        return ok, result
+    end else nil,
+})
+
+local function join(player)
+    if sessions[player] or shuttingDown then return end
+    local session = {player = player, userId = player.UserId, sessionId = guid()}
+    sessions[player] = session
+    local sink = analytics and RobloxAnalytics.sink(analytics, player, game.PlaceVersion, Enum.AnalyticsCustomFieldKeys)
+    session.telemetry = Telemetry.new(sink, os.clock, task.defer)
     if store then
-        local ok, record, reason = pcall(Save.open, store, tostring(pl.UserId), R.new, R.migrate)
-        if sessions[pl] ~= session then return end
-        if not ok or not record then
-            pl:Kick(if reason == "UNAVAILABLE" then "Não foi possível carregar a família. Tente novamente." else "Perfil incompatível. Atualize o jogo para continuar.")
+        local record, reason = Save.open(store, tostring(player.UserId), Rules.new, Rules.migrate)
+        if sessions[player] ~= session then return end
+        if not record then
+            session.failed = true
+            player:Kick(if reason == "UNAVAILABLE" then "Não foi possível carregar a família. Tente novamente." else "Perfil incompatível. Atualize o jogo para continuar.")
             return
         end
         for key, value in record do session[key] = value end
     else
-        session.profile = R.new()
-        session.revision = 0
-        session.commandRevision = 0
-        session.persistedRevision = 0
-        session.token = nil
+        local id = guid()
+        session.profile = Rules.migrate(Rules.new(id), id)
+        session.revision, session.commandRevision = 0, 0
     end
-    R.migrate(session.profile)
+    village:join(session)
     session.telemetry:ready()
-    send(pl, session, "Cuide do gato até a casa explodir!")
+    send(session, nil, nil, "Cuide do gato até a casa explodir!")
+    task.defer(function() premium:reconcile(player) end)
 end
 
-local function leave(pl)
-    local session = sessions[pl]
+local function leave(player)
+    local session = sessions[player]
     if not session then return end
-    sessions[pl] = nil
+    sessions[player] = nil
+    session.closing = true
     pending += 1
-    save(pl, session)
+    village:leave(session)
+    if session.profile and store then writer:persist(session) end
     pending -= 1
 end
 
-local function nameInput(action, input, generation)
-    local command = Transport.parse(action, input, generation)
-    return command and command.action == "name" and command.input or nil
-end
-
+premium:bind()
 Players.PlayerAdded:Connect(join)
 Players.PlayerRemoving:Connect(leave)
-for _, pl in Players:GetPlayers() do task.spawn(join, pl) end
+for _, player in Players:GetPlayers() do task.spawn(join, player) end
 game:BindToClose(function()
-    for pl in table.clone(sessions) do task.spawn(leave, pl) end
+    shuttingDown = true
+    for player in table.clone(sessions) do task.spawn(leave, player) end
     while pending > 0 do task.wait() end
 end)
 
-remote.OnServerEvent:Connect(function(pl, action, input, generation)
-    local session = sessions[pl]
-    if not session then return end
-    local name = nameInput(action, input, generation)
-    if name ~= nil then
-        local c = session.profile and session.profile.cat
-        local now = os.clock()
-        if not c or c.phase ~= "care" then return send(pl, session, "Nome indisponível.") end
-        if type(name) ~= "string" or #name > 64 or not utf8.len(name) or utf8.len(name) > 14 or not name:find("%S") or name:find("%c") then
-            return send(pl, session, "Use de 1 a 14 caracteres.")
-        end
-        if now - session.rename < 3 then return send(pl, session, "Espere 3 segundos.") end
-        session.rename = now
-        if studio then
-            c.name = name
-            return send(pl, session, "Nome local do teste.", "name", name)
-        end
-        local ok, filtered = pcall(function()
-            return text:FilterStringAsync(name, pl.UserId):GetNonChatStringForUserAsync(pl.UserId)
-        end)
-        if sessions[pl] ~= session or session.profile.cat ~= c or c.phase ~= "care" or session.rename ~= now then return end
-        if not ok or filtered == "" or filtered:find("#") then return send(pl, session, "Nome indisponível. Tente outro.") end
-        c.name = filtered
-        return send(pl, session, "Nome atualizado!", "name", filtered)
-    end
-    local response = session.commandService:handle(session, action, input, generation)
+remote.OnServerEvent:Connect(function(player, envelope, input, generation)
+    local session = resolveSession(player)
+    if not session or session.committing or session.premiumWriting then return end
+    local response = commands:handle(session, envelope, input, generation)
     if not response then return end
-    local display = if response.status == "OK" then nil else response.reasonCode
-    local commandAction = if type(action) == "table" then action.action or action.command else action
-    send(pl, session, display, commandAction, if type(action) == "table" then action.input or action.value else input)
+    send(session, response)
+    if FeatureFlags.visits and response.startedBoom then task.defer(function() village:ownerBoom(session) end) end
 end)
 remote.Parent = storage
 
 if store then
     task.spawn(function()
         while task.wait(60) do
-            for pl, session in sessions do task.spawn(save, pl, session) end
+            for _, session in sessions do
+                if session.profile and not session.writing and not session.committing and not session.premiumWriting then
+                    task.spawn(function()
+                        if not writer:persist(session) then syncFailure(session) end
+                    end)
+                end
+            end
         end
     end)
 end
-while task.wait(5) do
-    for pl, session in sessions do
-        if session.profile and session.profile.cat.phase == "care" then
-            R.tick(session.profile)
-            send(pl, session)
+
+while task.wait(CareConfig.tickSeconds) do
+    village:sweep()
+    for _, session in sessions do
+        if session.profile and not session.failed and not session.committing and not session.premiumWriting then
+            if session.profile.cat.phase == "care" then
+                Rules.tick(session.profile)
+                send(session)
+            end
         end
     end
 end

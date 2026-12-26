@@ -1,4 +1,6 @@
 local Inventory = require("../src/shared/Inventory")
+local Rules = require("../src/shared/Rules")
+local Save = require("../src/server/Save")
 
 local function profile(coins)
     return {
@@ -43,12 +45,54 @@ local resetOk, resetLayout, resetRevision = Inventory.resetLayout(p, 1, "reset-1
 assert(resetOk and next(resetLayout) == nil and resetRevision == 2)
 local restored, restoredLayout, restoredRevision = Inventory.restore(p, snapshot.layout, 2, "restore-1")
 assert(restored and restoredLayout.toy == "scratcher" and restoredRevision == 3)
-local restoredReplay, restoredReplayReason = Inventory.restore(p, snapshot.layout, 0, "restore-1")
+local restoredReplay, restoredReplayReason = Inventory.restore(p, snapshot.layout, 2, "restore-1")
 assert(restoredReplay and restoredReplayReason == "REPLAY" and p.inventory.layout.toy == "scratcher")
+local changedReplay, changedReason = Inventory.restore(p, snapshot.layout, 0, "restore-1")
+assert(not changedReplay and changedReason == "CONFLICT")
+assert(not Inventory.place(p, "toy", "scratcher"))
+assert(not Inventory.place(p, "bed", "cushion", 3))
+assert(not Inventory.restore(p, {feeding = "scratcher"}, 3, "invalid"))
+assert(p.inventory.layout.toy == "scratcher" and p.inventory.layout.feeding == nil and p.inventory.layoutRevision == 3)
 
 local asset = Inventory.resolveAsset("scratcher")
 assert(asset and asset.assetId == nil and asset.fallback == "3d", "missing asset uses safe 3d fallback")
 local projection = Inventory.projectLayout(p)
 assert(#projection == 1 and projection[1].slot == "toy" and projection[1].fallback == "3d")
 
-print("PASS: inventory funds, price authority, replay, layout CAS, preview, reset/restore and asset fallback")
+local owner = Rules.new()
+owner.coins = 100
+assert(not Rules.apply(owner, "buy", {itemId = "scratcher", price = 1}, "forged-price"))
+assert(owner.coins == 100 and not Inventory.isOwned(owner, "scratcher"))
+owner.cat.semanticStats.strength = 10
+assert(Rules.migrate(owner))
+assert(Rules.apply(owner, "buy", "scratcher", "maxed"))
+assert(owner.cat.stats[1] == 10 and owner.coins == 70)
+assert(Inventory.place(owner, "toy", "scratcher", 0, "layout"))
+owner.cat.xp = 119
+assert(Rules.apply(owner, "care", 1))
+assert(not Inventory.place(owner, "toy", "scratcher", 1))
+assert(not Inventory.resetLayout(owner, 1))
+local reloaded = assert(Save.migrate(owner, Rules))
+local candidate = reloaded.cat.boomOptions[2]
+local before = reloaded.coins
+assert(Rules.apply(reloaded, "pick", {boomId = reloaded.cat.boomId, optionId = candidate.optionId, generation = 1}, "pick"))
+assert(reloaded.inventory.layout.toy == "scratcher" and reloaded.inventory.layoutRevision == 1)
+assert(reloaded.inventory.owned.scratcher and reloaded.coins == before)
+assert(Rules.apply(reloaded, "buy", "scratcher", "maxed") and reloaded.coins == before)
+assert(Rules.apply(reloaded, "care", 3))
+assert(table.concat(Inventory.eligibleThemes(reloaded), ",") == "starter,garden")
+assert(not Inventory.isOwned(reloaded, "garden"))
+local legacy = Rules.new()
+legacy.cat.semanticStats = nil
+legacy.cat.stats = {2, 3, 4}
+legacy.coins, legacy.owned, legacy.inventory = 10, {["1"] = true, ["2"] = true, ["3"] = true}, nil
+assert(Rules.migrate(legacy) and Rules.migrate(legacy))
+assert(legacy.inventory.layout.toy == "scratcher" and legacy.inventory.layout.bed == "cushion")
+assert(legacy.inventory.owned.golden_bell and legacy.inventory.effectsApplied.golden_bell)
+assert(table.concat(legacy.cat.stats, ",") == "2,3,4,1,1" and legacy.coins == 10)
+local savedAsset = Inventory.catalog.scratcher
+Inventory.catalog.scratcher = nil
+local retired = Inventory.projectLayout(legacy)
+Inventory.catalog.scratcher = savedAsset
+assert(retired[2].itemId == "scratcher" and retired[2].fallback == "3d" and Inventory.isOwned(legacy, "scratcher"))
+print("PASS: catalog funds, single entitlement, layout CAS and preview, legacy bonuses and BOOM restore")

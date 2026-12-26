@@ -10,21 +10,35 @@ CareConfig.cooldowns = {food = 0.5, water = 0.5, play = 0.5, sleep = 0.5, clean_
 CareConfig.rewardBase = 4
 CareConfig.growthBase = 5
 CareConfig.diversityWindow = 6
+CareConfig.diversityKinds = 4
 CareConfig.diversityCap = 3
+CareConfig.satisfiedAbove = 75
+CareConfig.satisfactionGain = 45
+CareConfig.playMinimumRest = 20
+CareConfig.playEnergyCost = 20
+
+local function stat(value)
+    if type(value) ~= "number" or value ~= value then return 1 end
+    return math.clamp(math.floor(value), 1, 10)
+end
+
+local function bonus(value)
+    if type(value) ~= "number" or value ~= value then return 0 end
+    return math.clamp(math.floor(value), 0, 3)
+end
 
 function CareConfig.decay(affection)
-    local value = if type(affection) == "number" then affection else 1
-    return math.max(CareConfig.minDecay, 9 - value)
+    return math.max(CareConfig.minDecay, 9 - stat(affection))
 end
 
 function CareConfig.reward(index, luck, skillBonus)
-    if type(index) ~= "number" or index < 1 or index > 6 then return 0 end
-    return CareConfig.rewardBase + (if type(luck) == "number" then luck else 1) + (if type(skillBonus) == "number" then skillBonus else 0)
+    if not CareConfig.valid(index) then return 0 end
+    return CareConfig.rewardBase + stat(luck) + bonus(skillBonus)
 end
 
 function CareConfig.growth(index, strength, skillBonus)
-    if type(index) ~= "number" or index < 1 or index > 6 then return 0 end
-    return CareConfig.growthBase + (if type(strength) == "number" then strength else 1) + (if type(skillBonus) == "number" then skillBonus else 0)
+    if not CareConfig.valid(index) then return 0 end
+    return CareConfig.growthBase + stat(strength) + bonus(skillBonus)
 end
 
 function CareConfig.kind(index)

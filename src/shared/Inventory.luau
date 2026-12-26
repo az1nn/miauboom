@@ -9,6 +9,8 @@ Inventory.catalog = {
 }
 Inventory.legacy = { ["1"] = "scratcher", ["2"] = "golden_bell", ["3"] = "cushion" }
 Inventory.fallbackAsset = "3d"
+local themes = {{id = "starter", generation = 1}, {id = "garden", generation = 2}}
+local maxRequests = 32
 
 local function finite(value)
     return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
@@ -37,7 +39,12 @@ local function ensure(profile)
     profile.inventory.owned = if type(profile.inventory.owned) == "table" then profile.inventory.owned else {}
     profile.inventory.layout = if type(profile.inventory.layout) == "table" then profile.inventory.layout else {}
     profile.inventory.effectsApplied = if type(profile.inventory.effectsApplied) == "table" then profile.inventory.effectsApplied else {}
-    profile.inventory.processed = if type(profile.inventory.processed) == "table" then profile.inventory.processed else {}
+    if type(profile.inventory.requestOrder) ~= "table" then
+        -- Old layouts did not bound replay storage. Permanent ownership and
+        -- layout CAS, not the replay cache, protect the transactions.
+        profile.inventory.requestOrder = {}
+        profile.inventory.processed = {}
+    end
     if not integer(profile.inventory.layoutRevision, 0) then profile.inventory.layoutRevision = 0 end
     return profile.inventory
 end
@@ -46,10 +53,6 @@ local function replay(inventory, requestId, kind, signature)
     if type(requestId) ~= "string" or requestId == "" then return nil end
     local previous = inventory.processed[requestId]
     if previous == nil then return nil end
-    if previous == true then
-        if kind == "buy" then return true, "REPLAY" end
-        return false, "CONFLICT"
-    end
     if type(previous) ~= "table" or previous.kind ~= kind or previous.signature ~= signature then
         return false, "CONFLICT"
     end
@@ -58,12 +61,16 @@ end
 
 local function mark(inventory, requestId, kind, signature)
     if type(requestId) == "string" and requestId ~= "" then
+        local order = inventory.requestOrder
+        table.insert(order, requestId)
+        if #order > maxRequests then
+            inventory.processed[table.remove(order, 1)] = nil
+        end
         inventory.processed[requestId] = {kind = kind, signature = signature}
     end
 end
 
 local function checkRevision(inventory, expectedRevision)
-    if expectedRevision == nil then return true end
     if not integer(expectedRevision, 0) then return false, "INVALID_REVISION" end
     if expectedRevision ~= inventory.layoutRevision then return false, "STALE_REVISION" end
     return true
@@ -74,6 +81,7 @@ local function validateLayout(profile, layout)
     local inventory = ensure(profile)
     for slot, itemId in pairs(layout) do
         if not validSlot(slot) then return false, "INVALID_SLOT" end
+        if type(itemId) ~= "string" then return false, "INVALID_ITEM" end
         local item = Inventory.catalog[itemId]
         if not item or not inventory.owned[itemId] then return false, "NOT_OWNED" end
         if not item.allowedSlots[slot] then return false, "INVALID_SLOT" end
@@ -102,13 +110,23 @@ local function layoutSignature(layout)
 end
 
 function Inventory.migrate(profile)
+    local legacyLayout = profile.inventory == nil or profile.inventory.layout == nil
     local inventory = ensure(profile)
     for key, owned in profile.owned or {} do
-        if owned then
+        if owned == true then
             local itemId = Inventory.legacy[tostring(key)] or key
             if Inventory.catalog[itemId] then
                 inventory.owned[itemId] = true
                 inventory.effectsApplied[itemId] = true
+            end
+        end
+    end
+    if legacyLayout then
+        for index = 1, 3 do
+            local itemId = Inventory.legacy[tostring(index)]
+            if inventory.owned[itemId] then
+                local slot = Inventory.catalog[itemId].category
+                inventory.layout[slot] = inventory.layout[slot] or itemId
             end
         end
     end
@@ -117,29 +135,30 @@ function Inventory.migrate(profile)
 end
 
 function Inventory.get(itemId)
-    return Inventory.catalog[itemId]
+    return if type(itemId) == "string" then Inventory.catalog[itemId] else nil
 end
 
 function Inventory.resolveAsset(itemId)
+    if type(itemId) ~= "string" then return nil, "INVALID_ITEM" end
     local item = Inventory.catalog[itemId]
-    if not item then return nil, "INVALID_ITEM" end
+    if not item then return {itemId = itemId, fallback = Inventory.fallbackAsset} end
     if integer(item.assetId, 1) then
         return {itemId = itemId, assetId = item.assetId, visualAssetId = item.visualAssetId}
     end
     return {itemId = itemId, fallback = item.assetFallback or Inventory.fallbackAsset, visualAssetId = item.visualAssetId}
 end
 
-function Inventory.buy(profile, itemId, requestId, claimedPrice)
-    local inventory = ensure(profile)
-    local item = Inventory.catalog[itemId]
+function Inventory.buy(profile, itemId, requestId, _claimedPrice)
+    if profile.cat and profile.cat.phase ~= "care" then return false, "INVALID_PHASE" end
+    local item = Inventory.get(itemId)
     if not item then return false, "INVALID_ITEM" end
+    local inventory = ensure(profile)
     local wasReplay, replayReason = replay(inventory, requestId, "buy", itemId)
     if wasReplay ~= nil then
         if wasReplay then return true, replayReason end
         return false, replayReason
     end
-    -- claimedPrice is intentionally ignored: price always comes from the server catalog.
-    _ = claimedPrice
+    -- Price always comes from the server catalog; a claimed price is never used.
     if inventory.owned[itemId] then return false, "ALREADY_OWNED" end
     if type(profile.coins) ~= "number" or not finite(profile.coins) or profile.coins < item.price then return false, "INSUFFICIENT_FUNDS" end
     profile.coins -= item.price
@@ -150,13 +169,13 @@ function Inventory.buy(profile, itemId, requestId, claimedPrice)
 end
 
 function Inventory.place(profile, slot, itemId, expectedRevision, requestId)
-    local inventory = ensure(profile)
-    if type(expectedRevision) == "string" and requestId == nil then
-        requestId, expectedRevision = expectedRevision, nil
-    end
-    local item = Inventory.catalog[itemId]
+    if profile.cat and profile.cat.phase ~= "care" then return false, "INVALID_PHASE" end
+    local item = Inventory.get(itemId)
     if not validSlot(slot) or not item then return false, "INVALID_LAYOUT" end
-    local wasReplay, replayReason = replay(inventory, requestId, "place", slot .. ":" .. itemId)
+    if not integer(expectedRevision, 0) then return false, "INVALID_REVISION" end
+    local inventory = ensure(profile)
+    local signature = slot .. ":" .. itemId .. "@" .. expectedRevision
+    local wasReplay, replayReason = replay(inventory, requestId, "place", signature)
     if wasReplay ~= nil then
         if wasReplay then return true, replayReason, inventory.layout, inventory.layoutRevision end
         return false, replayReason
@@ -169,7 +188,7 @@ function Inventory.place(profile, slot, itemId, expectedRevision, requestId)
         inventory.layout[slot] = itemId
         inventory.layoutRevision += 1
     end
-    mark(inventory, requestId, "place", slot .. ":" .. itemId)
+    mark(inventory, requestId, "place", signature)
     return true, inventory.layout, inventory.layoutRevision
 end
 
@@ -178,7 +197,7 @@ function Inventory.preview(profile, slot, itemId)
     local owned = if type(inventory.owned) == "table" then inventory.owned else {}
     local currentLayout = if type(inventory.layout) == "table" then inventory.layout else {}
     local revision = if integer(inventory.layoutRevision, 0) then inventory.layoutRevision else 0
-    local item = Inventory.catalog[itemId]
+    local item = Inventory.get(itemId)
     if not validSlot(slot) or not item then return false, "INVALID_LAYOUT" end
     if not owned[itemId] then return false, "NOT_OWNED" end
     if not item.allowedSlots[slot] then return false, "INVALID_SLOT" end
@@ -188,37 +207,36 @@ function Inventory.preview(profile, slot, itemId)
 end
 
 function Inventory.resetLayout(profile, expectedRevision, requestId)
+    if profile.cat and profile.cat.phase ~= "care" then return false, "INVALID_PHASE" end
+    if not integer(expectedRevision, 0) then return false, "INVALID_REVISION" end
     local inventory = ensure(profile)
-    if type(expectedRevision) == "string" and requestId == nil then
-        requestId, expectedRevision = expectedRevision, nil
-    end
-    local wasReplay, replayReason = replay(inventory, requestId, "reset", "reset")
+    local signature = tostring(expectedRevision)
+    local wasReplay, replayReason = replay(inventory, requestId, "reset", signature)
     if wasReplay ~= nil then
         if wasReplay then return true, replayReason, inventory.layout, inventory.layoutRevision end
         return false, replayReason
     end
     local revisionOk, revisionReason = checkRevision(inventory, expectedRevision)
     if not revisionOk then return false, revisionReason end
-    if changed(inventory.layout, {}) then
+    if next(inventory.layout) ~= nil then
         inventory.layout = {}
         inventory.layoutRevision += 1
     end
-    mark(inventory, requestId, "reset", "reset")
+    mark(inventory, requestId, "reset", signature)
     return true, inventory.layout, inventory.layoutRevision
 end
 
 function Inventory.restore(profile, layoutOrSnapshot, expectedRevision, requestId)
+    if profile.cat and profile.cat.phase ~= "care" then return false, "INVALID_PHASE" end
+    if not integer(expectedRevision, 0) then return false, "INVALID_REVISION" end
     local inventory = ensure(profile)
-    if type(expectedRevision) == "string" and requestId == nil then
-        requestId, expectedRevision = expectedRevision, nil
-    end
     local layout = layoutOrSnapshot
     if type(layoutOrSnapshot) == "table" and type(layoutOrSnapshot.layout) == "table" then
         layout = layoutOrSnapshot.layout
     end
     local valid, reason = validateLayout(profile, layout)
     if not valid then return false, reason end
-    local signature = "restore:" .. layoutSignature(layout)
+    local signature = layoutSignature(layout) .. "@" .. expectedRevision
     local wasReplay, replayReason = replay(inventory, requestId, "restore", signature)
     if wasReplay ~= nil then
         if wasReplay then return true, replayReason, inventory.layout, inventory.layoutRevision end
@@ -226,9 +244,8 @@ function Inventory.restore(profile, layoutOrSnapshot, expectedRevision, requestI
     end
     local revisionOk, revisionReason = checkRevision(inventory, expectedRevision)
     if not revisionOk then return false, revisionReason end
-    local restored = cloneLayout(layout)
-    if changed(inventory.layout, restored) then
-        inventory.layout = restored
+    if changed(inventory.layout, layout) then
+        inventory.layout = cloneLayout(layout)
         inventory.layoutRevision += 1
     end
     mark(inventory, requestId, "restore", signature)
@@ -255,6 +272,15 @@ function Inventory.projectLayout(profile)
         end
     end
     return result
+end
+
+function Inventory.eligibleThemes(profile)
+    local generation = profile.cat.generation
+    local ids = {}
+    for _, theme in ipairs(themes) do
+        if generation >= theme.generation then table.insert(ids, theme.id) end
+    end
+    return ids
 end
 
 function Inventory.isOwned(profile, itemId)

@@ -5,11 +5,13 @@ local Personality = require(if shared then shared.PersonalityCatalog else "./Per
 local Inventory = require(if shared then shared.Inventory else "./Inventory")
 local FTUE = require(if shared then shared.FTUE else "./FTUE")
 local CareConfig = require(if shared then shared.CareConfig else "./CareConfig")
-local SkillCatalog = require(if shared then shared.SkillCatalog else "./SkillCatalog")
+local Skills = require(if shared then shared.SkillCatalog else "./SkillCatalog")
+local Effects = require(if shared then shared.EffectResolver else "./EffectResolver")
+local Traits = require(if shared then shared.TraitCatalog else "./TraitCatalog")
 
 local R = {}
-R.traits = {"Força", "Sorte", "Carinho"}
-R.statKeys = {"strength", "luck", "affection", "agility", "intelligence"}
+R.traits = Skills.statNames
+R.statKeys = Skills.statIds
 R.items = {"Arranhador", "Guizo dourado", "Almofada"}
 R.itemIds = {"scratcher", "golden_bell", "cushion"}
 R.actions = {"Comida", "Água", "Brincar", "Dormir", "Limpar xixi", "Limpar cocô"}
@@ -17,245 +19,278 @@ R.goal = Growth.maxXp
 R.skills = {"Ronronar", "Caçador", "Que soneca!"}
 R.effects = {"Brincar gasta 10 a menos de energia", "Limpezas rendem +3 moedas", "Dormir dá +3 crescimento"}
 
-local function copyArray(values)
-    local result = {}
-    for i, value in ipairs(values or {}) do result[i] = value end
-    return result
+local function valid(index, count)
+    return type(index) == "number" and index % 1 == 0 and index >= 1 and index <= count
 end
 
-local function valid(i, n)
-    return type(i) == "number" and i == i and i ~= math.huge and i ~= -math.huge and i >= 1 and i <= n and i % 1 == 0
-end
-
-local function statIndex(i)
-    if valid(i, #R.statKeys) then return i end
-    if type(i) == "string" then
-        for index, key in ipairs(R.statKeys) do
-            if key == i then return index end
-        end
-    end
+local function statIndex(input)
+    if valid(input, #R.statKeys) then return input end
+    if type(input) == "string" then return table.find(R.statKeys, input) end
     return nil
 end
 
-local function bonus(stats, i)
-    if stats[i] < 10 then stats[i] = stats[i] + 1 end
+local function syncStats(cat)
+    local stats = table.create(#R.statKeys)
+    for index, key in ipairs(R.statKeys) do stats[index] = cat.semanticStats[key] end
+    cat.stats = stats
 end
 
-local function kitten(generation, stats, coat, catId, parentId, personalityId)
-    return {
+local function syncSkills(cat)
+    local skills = table.create(#Skills.ids)
+    for index, id in ipairs(Skills.ids) do skills[index] = cat.skillIds[id] == true end
+    cat.skills = skills
+end
+
+local function bonus(cat, index)
+    local key = R.statKeys[index]
+    local before = cat.semanticStats[key]
+    local after = Skills.capStat(before + 1)
+    cat.semanticStats[key], cat.stats[index] = after, after
+    return after ~= before
+end
+
+local function kitten(generation, semanticStats, coat, catId, parentId, personalityId, skillIds, traits)
+    local cat = {
         name = "Mimo",
-        filteredName = nil,
         catId = catId,
         parentId = parentId,
         generation = generation,
-        stats = stats,
-        semanticStats = {strength = stats[1], luck = stats[2], affection = stats[3], agility = 1, intelligence = 1},
+        semanticStats = semanticStats or Skills.normalizeStats(),
         coat = coat,
-        traits = {coat = coat, eyes = 1, tail = 1},
+        traits = traits or Traits.resolve({coat = coat}),
         personalityId = Personality.normalize(personalityId),
         xp = 0,
-        stage = "kitten",
+        stage = Growth.stage(0),
         needs = {55, 55, 55, 55},
         pee = false,
         poop = false,
         phase = "care",
         points = 0,
-        skills = {true, false, false},
+        skillIds = skillIds or {purr = true},
         gifts = {},
-        lastActionByKind = {},
-        boomId = nil,
-        boomOptions = nil,
+    }
+    syncStats(cat)
+    syncSkills(cat)
+    return cat
+end
+
+function R.new(familyId)
+    local p = {coins = 0, owned = {}, family = Family.new(familyId), ftue = FTUE.new(), preferences = {reducedMotion = false, soundEnabled = true}, schemaVersion = 1}
+    p.cat = Family.newCat(p.family, 1, nil, kitten(1, nil, 1))
+    Inventory.migrate(p)
+    return p
+end
+
+R.stage = Growth.stage
+
+local function boomSnapshot(cat)
+    return {
+        generation = cat.generation,
+        stage = cat.stage,
+        coat = cat.coat,
+        traitIds = table.clone(cat.traits),
+        personalityId = cat.personalityId,
+        boomVariant = cat.personalityId,
+        careCount = cat.careCount or 0,
     }
 end
 
-local function ensure(p)
-    p.coins = if type(p.coins) == "number" and p.coins >= 0 then p.coins else 0
-    p.owned = p.owned or {}
-    p.family = p.family or Family.new()
-    p.family.lineage = p.family.lineage or {}
-    p.family.nextCat = p.family.nextCat or 0
-    p.family.nextBoom = p.family.nextBoom or 0
-    p.inventory = p.inventory or {version = Inventory.version, owned = {}, layout = {}, effectsApplied = {}}
+function R.migrate(p, familyId)
+    local c = p.cat
+    p.family = p.family or Family.new(familyId)
+    local family = p.family
+    family.lineage = family.lineage or {}
+    family.nextCat = family.nextCat or 0
+    family.nextBoom = family.nextBoom or 0
+    family.discoveredTraitIds = family.discoveredTraitIds or {}
+    local count = #family.lineage
+    local summary = family.lineageSummary or {total = count, selected = count, notSelected = count}
+    summary.dropped = summary.dropped or math.max(0, summary.total - count)
+    family.lineageSummary = summary
+
     p.ftue = p.ftue or FTUE.new()
     p.preferences = p.preferences or {reducedMotion = false, soundEnabled = true}
-    p.lastActionByKind = p.lastActionByKind or {}
     Inventory.migrate(p)
-    if type(p.cat) ~= "table" then
-        p.cat = kitten(1, {1, 1, 1}, 1)
+    c.semanticStats = Skills.normalizeStats(c.semanticStats or c.stats)
+    syncStats(c)
+    c.skillIds = Skills.normalizeSkills(c.skillIds or c.skills or {purr = true})
+    syncSkills(c)
+    c.needs = c.needs or {55, 55, 55, 55}
+    c.points = Skills.capBankedPoints(c.points)
+    c.coat = if valid(c.coat, 3) then c.coat else 1
+    c.traits = c.traits or Traits.resolve({coat = c.coat})
+    c.personalityId = Personality.normalize(c.personalityId)
+    c.stage = Growth.stage(c.xp)
+    if not c.catId then Family.newCat(family, c.generation, c.parentId, c) else family.activeCatId = c.catId end
+    if c.phase == "choose" then
+        local record = Family.restoreBoom(family, c, boomSnapshot(c))
+        if not record or not Family.validate(record) then return nil end
     end
-    p.cat.stats = p.cat.stats or {1, 1, 1}
-    p.cat.semanticStats = SkillCatalog.normalizeStats(p.cat.semanticStats or p.cat.stats)
-    for index, key in ipairs(R.statKeys) do p.cat.stats[index] = p.cat.semanticStats[key] end
-    p.cat.skills = p.cat.skills or {true, false, false}
-    p.cat.skillIds = SkillCatalog.normalizeSkills(p.cat.skillIds or p.cat.skills)
-    p.cat.needs = p.cat.needs or {55, 55, 55, 55}
-    p.cat.personalityId = Personality.normalize(p.cat.personalityId)
-    p.cat.stage = Growth.stage(p.cat.xp or 0)
-    if not p.cat.catId then
-        p.cat = Family.newCat(p.family, p.cat.generation or 1, p.cat.parentId, p.cat)
-    else
-        p.family.activeCatId = p.cat.catId
-    end
-    return p
-end
-
-function R.new()
-    local p = {coins = 0, owned = {}, family = Family.new(), ftue = FTUE.new()}
-    local cat = kitten(1, {1, 1, 1}, 1)
-    p.cat = Family.newCat(p.family, 1, nil, cat)
-    p.inventory = {version = Inventory.version, owned = {}, layout = {}, effectsApplied = {}}
-    return p
-end
-
-function R.stage(xp)
-    return Growth.stage(xp)
-end
-
-function R.migrate(p)
-    ensure(p)
-    for i = 1, 3 do
-        local key = tostring(i)
-        local itemId = Inventory.legacy[key]
-        if p.owned[key] and itemId then
-            p.inventory.owned[itemId] = true
-            p.inventory.effectsApplied[itemId] = true
-        end
-    end
+    FTUE.reconcile(p.ftue, c)
     p.schemaVersion = 1
     return p
 end
 
 function R.tick(p)
-    ensure(p)
     local c = p.cat
-    if c.phase == "care" then
-        for i, value in ipairs(c.needs) do
-            c.needs[i] = math.max(0, value - CareConfig.decay((c.semanticStats and c.semanticStats.affection) or c.stats[3] or 1))
+    if c.phase ~= "care" then return end
+    local decay = CareConfig.decay(c.semanticStats.affection)
+    for index, value in ipairs(c.needs) do
+        c.needs[index] = math.clamp(value - decay, 0, CareConfig.maxNeed)
+    end
+end
+
+local function pick(p, c, input, requestId)
+    local record = c.boomRecord
+    if not record or record.status ~= "pending" or c.boomId ~= record.boomId or c.generation ~= record.generation then return false, "CONFLICT" end
+    local optionId
+    if type(input) == "table" then
+        if input.generation ~= c.generation then return false, "STALE_GENERATION" end
+        if input.boomId ~= c.boomId then return false, "CONFLICT" end
+        optionId = input.optionId
+    elseif requestId == nil then
+        optionId = if valid(input, 2) then record.options[input].optionId else input
+    end
+    if type(optionId) ~= "string" then return false, "INVALID_INPUT" end
+    local ok, selected = Family.choose(p.family, record, optionId)
+    if not ok or type(selected) ~= "table" then return false, if selected == "INVALID_OPTION" then "INVALID_INPUT" else "CONFLICT" end
+    local skills = table.clone(c.skillIds)
+    skills[Skills.normalize(selected.skillId or selected.skillGrant)] = true
+    local traits = selected.traits or selected.traitIds
+    local coat = if valid(selected.coat, 3) then selected.coat else Traits.legacyIndex("coat", traits.coat)
+    local nextCat = kitten(selected.generation, table.clone(c.semanticStats), coat, selected.catId, c.catId,
+        selected.personalityId, skills, table.clone(traits))
+    bonus(nextCat, selected.statBonus)
+    nextCat.points = Skills.capBankedPoints(c.points)
+    p.cat = Family.newCat(p.family, nextCat.generation, c.catId, nextCat)
+    FTUE.advance(p.ftue, "pick")
+    return true, "Casa nova! Dê um nome ao filhote."
+end
+
+local function buy(p, c, input, requestId)
+    if type(input) == "table" then
+        for field in pairs(input) do
+            if field ~= "itemId" and field ~= "purchaseId" then return false, "Ação inválida." end
         end
     end
-    c.stage = Growth.stage(c.xp or 0)
+    local index = if valid(input, #R.itemIds) then input else nil
+    local itemId = if index then R.itemIds[index] else if type(input) == "table" then input.itemId else input
+    local bought, item = Inventory.buy(p, itemId, requestId)
+    if not bought then
+        if item == "ALREADY_OWNED" then return false, "Você já tem esse item." end
+        if item == "INSUFFICIENT_FUNDS" then return false, "Faltam moedas. Cuide do gatinho!" end
+        return false, item
+    end
+    if item == "REPLAY" then return true, "REPLAY" end
+    index = index or table.find(R.itemIds, itemId)
+    if not index then return true, "Item adquirido!" end
+    p.owned[tostring(index)] = true
+    local gained = bonus(c, index)
+    return true, R.items[index] .. " adquirido!" .. (if gained then " +1 " .. R.traits[index] else "")
 end
 
-local function resolvePick(c, input)
-    if valid(input, 2) then return input, c.gifts[input] end
-    if type(input) == "string" and c.boomOptions then
-        for index, option in ipairs(c.boomOptions) do
-            if option.optionId == input then return index, c.gifts[index] end
+local function kindCount(mask)
+    local count = 0
+    while mask ~= 0 do
+        mask = bit32.band(mask, mask - 1)
+        count += 1
+    end
+    return count
+end
+
+local function recordCare(p, c, index)
+    local kind = bit32.lshift(1, index - 1)
+    c.careCount = (c.careCount or 0) + 1
+    c.careKinds = bit32.bor(c.careKinds or 0, kind)
+    local stats = c.semanticStats
+    Traits.recordDiscovery(p.family.discoveredTraitIds, kindCount(c.careKinds), stats.luck, stats.intelligence)
+    if c.varietyAwarded then return 0 end
+    c.varietyKinds = bit32.bor(c.varietyKinds or 0, kind)
+    if c.careCount % CareConfig.diversityWindow ~= 0 then return 0 end
+    local diverse = kindCount(c.varietyKinds) >= CareConfig.diversityKinds
+    c.varietyKinds = nil
+    if not diverse then return 0 end
+    c.varietyAwarded = true
+    return CareConfig.diversityCap
+end
+
+local function care(p, c, index)
+    if not CareConfig.valid(index) then return false, "Ação inválida." end
+    if index <= 4 then
+        if c.needs[index] > CareConfig.satisfiedAbove then return false, "Essa necessidade já está satisfeita." end
+        if (index == 1 and c.poop) or (index == 2 and c.pee) then return false, "Limpe a sujeira primeiro." end
+        if index == 3 and c.needs[4] < CareConfig.playMinimumRest then return false, "Hora de dormir!" end
+    elseif not (if index == 5 then c.pee else c.poop) then
+        return false, "O chão já está limpo."
+    end
+    local stats = c.semanticStats
+    local effects = Effects.compute({action = index, skillIds = c.skillIds, agility = stats.agility,
+        reward = CareConfig.reward(index, stats.luck), growth = CareConfig.growth(index, stats.strength)})
+    if index <= 4 then
+        c.needs[index] = math.min(CareConfig.maxNeed, c.needs[index] + CareConfig.satisfactionGain)
+        if index == 1 then c.poop = true end
+        if index == 2 then c.pee = true end
+        if index == 3 then c.needs[4] = math.max(0, c.needs[4] - effects.energyCost) end
+    elseif index == 5 then
+        c.pee = false
+    else
+        c.poop = false
+    end
+    FTUE.advance(p.ftue, "care")
+    local variety = recordCare(p, c, index)
+    local reward = effects.reward + variety
+    local varietyFeedback = if variety > 0 then "  •  +" .. variety .. " por variar os cuidados" else ""
+    p.coins += reward
+    local before = c.xp
+    c.xp = math.min(Growth.maxXp, before + effects.growth)
+    c.stage = Growth.stage(c.xp)
+    for _, transition in ipairs(Growth.transitions(before, c.xp)) do
+        if transition.kind == "stage" then
+            c.points = Skills.capBankedPoints(c.points + 1)
+            FTUE.advance(p.ftue, "growth")
         end
     end
-    return nil
+    if c.xp >= Growth.boomThreshold then
+        c.phase = "choose"
+        local record = Family.materializeBoom(p.family, c, boomSnapshot(c))
+        c.gifts = {record.options[1].statBonus, record.options[2].statBonus}
+        FTUE.reconcile(p.ftue, c)
+        return true, "BOOM! A casa voou. Escolha quem continua." .. varietyFeedback
+    end
+    return true, "+" .. reward .. " moedas  •  +" .. (c.xp - before) .. " crescimento" .. varietyFeedback
 end
 
-local function startBoom(p, c, before)
-    c.phase = "choose"
-    c.gifts = {1 + c.generation % 3, 1 + (c.generation + 1) % 3}
-    local record = Family.materializeBoom(p.family, c, {
-        generation = c.generation,
-        stage = c.stage,
-        coat = c.coat,
-        personalityId = c.personalityId,
-        careCount = c.careCount or 0,
-    })
-    c.boomId = record.boomId
-    c.boomOptions = record.options
-    c.boomRecord = record
-    return record
-end
-
-function R.apply(p, action, i, requestId)
-    ensure(p)
+function R.apply(p, action, input, requestId)
+    if requestId ~= nil and (type(requestId) ~= "string" or #requestId == 0 or #requestId > 80) then return false, "INVALID_INPUT" end
     local c = p.cat
     if c.phase == "choose" then
         if action ~= "pick" then return false, "Escolha um filhote." end
-        local index, gift = resolvePick(c, i)
-        if not index or not gift then return false, "Escolha um filhote." end
-        if c.boomRecord and c.boomRecord.selectedOptionId then return false, "Essa escolha já foi feita." end
-        local selected = c.boomOptions and c.boomOptions[index]
-        if c.boomRecord and selected then
-            local accepted = Family.choose(p.family, c.boomRecord, selected.optionId)
-            if not accepted then return false, "Essa escolha já foi feita." end
-        end
-        local stats = copyArray(c.stats)
-        bonus(stats, gift)
-        local points = math.min(c.points or 0, 3)
-        local nextCat = kitten(c.generation + 1, stats, (c.coat + index - 1) % 3 + 1, selected and selected.catId, c.catId, selected and selected.personalityId)
-        nextCat.points = points
-        nextCat.skills = copyArray(c.skills)
-        nextCat.skills[gift] = true
-        if selected and selected.traits then nextCat.traits = table.clone(selected.traits) end
-        p.cat = Family.newCat(p.family, nextCat.generation, c.catId, nextCat)
-        p.boomHistory = p.boomHistory or {}
-        table.insert(p.boomHistory, {boomId = c.boomId, selected = index, generation = c.generation})
-        FTUE.advance(p.ftue, "pick")
-        while #p.boomHistory > 50 do table.remove(p.boomHistory, 1) end
-        return true, "Casa nova! Dê um nome ao filhote."
+        return pick(p, c, input, requestId)
     end
-
-    local index = statIndex(i)
-    if action == "buy" then
-        local buyIndex = if valid(i, 3) then i else nil
-        local itemId = if buyIndex then R.itemIds[buyIndex] else if type(i) == "table" then i.itemId else i
-        buyIndex = buyIndex or (if type(itemId) == "string" then table.find(R.itemIds, itemId) else nil)
-        if not buyIndex or not itemId then return false, "Ação inválida." end
-        if c.stats[buyIndex] >= 10 then return false, "Atributo no máximo." end
-        local bought, itemOrReason = Inventory.buy(p, itemId, requestId)
-        if not bought then
-            if itemOrReason == "ALREADY_OWNED" then return false, "Você já tem esse item." end
-            if itemOrReason == "INSUFFICIENT_FUNDS" then return false, "Faltam moedas. Cuide do gatinho!" end
-            return false, itemOrReason
-        end
-        p.owned[tostring(buyIndex)] = true
-        bonus(c.stats, buyIndex)
-        c.semanticStats[R.statKeys[buyIndex]] = c.stats[buyIndex]
-        return true, R.items[buyIndex] .. " adquirido! +1 " .. R.traits[buyIndex]
-    end
-    if action == "train" and index then
-        if c.points < 1 or c.stats[index] >= 10 then return false, "Sem pontos ou atributo no máximo." end
+    if c.phase ~= "care" then return false, "INVALID_PHASE" end
+    if requestId and c.progressRequests and c.progressRequests[requestId] then return false, "CONFLICT" end
+    if action == "buy" then return buy(p, c, input, requestId) end
+    if action == "affection" and input == nil then return true, "Carinho recebido." end
+    local ok, result
+    if action == "train" then
+        local index = statIndex(input)
+        if not index then return false, "Ação inválida." end
+        if c.points < 1 or c.stats[index] >= Skills.maxStat then return false, "Sem pontos ou atributo no máximo." end
         c.points -= 1
-        bonus(c.stats, index)
-        c.semanticStats[R.statKeys[index]] = c.stats[index]
-        return true, "+1 " .. R.traits[index]
-    end
-    if action == "affection" then
-        c.lastActionByKind = c.lastActionByKind or {}
-        c.lastActionByKind.affection = (c.lastActionByKind.affection or 0) + 1
-        return true, "Carinho recebido."
-    end
-    if action ~= "care" or not CareConfig.valid(i) then return false, "Ação inválida." end
-    if i <= 4 then
-        if c.needs[i] > 75 then return false, "Essa necessidade já está satisfeita." end
-        if (i == 1 and c.poop) or (i == 2 and c.pee) then return false, "Limpe a sujeira primeiro." end
-        if i == 3 and c.needs[4] < 20 then return false, "Hora de dormir!" end
-        c.needs[i] = math.min(100, c.needs[i] + 45)
-        if i == 1 then c.poop = true end
-        if i == 2 then c.pee = true end
-        if i == 3 then c.needs[4] = math.max(0, c.needs[4] - (if c.skills[1] then 10 else 20)) end
-    elseif i == 5 and c.pee then
-        c.pee = false
-    elseif i == 6 and c.poop then
-        c.poop = false
+        bonus(c, index)
+        ok, result = true, "+1 " .. R.traits[index]
+    elseif action == "care" then
+        ok, result = care(p, c, input)
     else
-        return false, "O chão já está limpo."
+        return false, "Ação inválida."
     end
-    c.careCount = (c.careCount or 0) + 1
-    FTUE.advance(p.ftue, "care")
-    local reward = CareConfig.reward(i, c.stats[2], if i >= 5 and c.skills[2] then 3 else 0)
-    p.coins += reward
-    local before = c.xp
-    local growth = CareConfig.growth(i, c.stats[1], if i == 4 and c.skills[3] then 3 else 0)
-    c.xp = math.min(R.goal, c.xp + growth)
-    c.stage = Growth.stage(c.xp)
-    for _, transition in ipairs(Growth.transitions(before, c.xp)) do
-        if transition.kind == "stage" and transition.xp > 0 then
-            c.points = math.min(3, (c.points or 0) + 1)
-        end
+    if ok and requestId then
+        -- Every accepted care adds XP and every train spends a point, so the
+        -- current generation bounds this replay ledger without evictions.
+        c.progressRequests = c.progressRequests or {}
+        c.progressRequests[requestId] = true
     end
-    if c.xp >= R.goal then
-        startBoom(p, c, before)
-        FTUE.advance(p.ftue, "boom")
-        return true, "BOOM! A casa voou. Escolha quem continua."
-    end
-    return true, "+" .. reward .. " moedas  •  +" .. (c.xp - before) .. " crescimento"
+    return ok, result
 end
 
 return R

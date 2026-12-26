@@ -4,11 +4,11 @@ Telemetry.__index = Telemetry
 
 Telemetry.schemaVersion = 1
 Telemetry.queueLimit = 64
-Telemetry.events = {
+Telemetry.events = table.freeze({
     session_ready = true, first_care = true, care_completed = true, growth_stage = true,
     boom_started = true, boom_completed = true, heir_selected = true, tutorial_step = true,
     save_result = true, purchase_confirmed = true, visit_completed = true, command_rejected = true,
-}
+})
 
 local CARE = {"food", "water", "play", "sleep", "clean_pee", "clean_poop"}
 local CARE_BY_KIND = {}
@@ -29,13 +29,13 @@ local REJECT_REASONS = {
 }
 local VISIT_SOURCES = {hub = true, solo = true, coop = true, completed = true}
 
-function Telemetry.new(sink, clock)
-    assert(type(sink) == "function", "sink required")
+-- A configured sink is always drained by a deferred worker, never by a command/save.
+function Telemetry.new(sink, clock, defer)
+    assert(sink == nil or (type(sink) == "function" and type(defer) == "function"), "sink requires a deferred scheduler")
     assert(type(clock) == "function", "clock required")
     return setmetatable({
-        _sink = sink, _clock = clock, _ready = false, _firstCare = false,
-        _startedAt = 0, _queue = {}, _dropped = 0, _rejectedAt = {},
-        -- Public counters are useful to a health dashboard and contain no player data.
+        _sink = sink, _clock = clock, _defer = defer, _ready = false, _firstCare = false,
+        _startedAt = 0, _queue = {}, _head = 1, _rejected = {}, _once = {},
         queueSize = 0, dropCount = 0,
     }, Telemetry)
 end
@@ -44,92 +44,95 @@ local function finiteNumber(value)
     return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
 end
 
-local function clean(name, properties)
-    local result = {schema_version = Telemetry.schemaVersion}
-    local value = properties or {}
+local ENUM_FIELDS = {
+    care_completed = {key = "care_kind", values = CARE_BY_KIND},
+    growth_stage = {key = "stage", values = STAGES},
+    boom_started = {key = "variant", values = VARIANTS},
+    boom_completed = {key = "variant", values = VARIANTS},
+    tutorial_step = {key = "step", values = TUTORIAL_STEPS},
+    save_result = {key = "result", values = SAVE_RESULTS},
+    command_rejected = {key = "reason", values = REJECT_REASONS},
+}
+local EMPTY = {}
+
+function Telemetry.sanitize(name, properties)
+    if type(name) ~= "string" or not Telemetry.events[name] then return nil end
+    local value = if properties == nil then EMPTY else properties
     if type(value) ~= "table" then return nil end
-
-    if name == "first_care" then
-        if not finiteNumber(value.elapsed_seconds) then return nil end
-        local elapsed = math.floor(value.elapsed_seconds)
-        if elapsed < 0 or elapsed > 3600 then return nil end
-        result.elapsed_seconds = elapsed
-    elseif name == "care_completed" then
-        if not CARE_BY_KIND[value.care_kind] then return nil end
-        result.care_kind = value.care_kind
-    elseif name == "growth_stage" then
-        if not STAGES[value.stage] then return nil end
-        result.stage = value.stage
-    elseif name == "boom_started" or name == "boom_completed" then
-        if not VARIANTS[value.variant] then return nil end
-        result.variant = value.variant
-    elseif name == "tutorial_step" then
-        if not TUTORIAL_STEPS[value.step] then return nil end
-        result.step = value.step
-    elseif name == "save_result" then
-        if not SAVE_RESULTS[value.result] then return nil end
-        result.result = value.result
-    elseif name == "command_rejected" then
-        if not REJECT_REASONS[value.reason] then return nil end
-        result.reason = value.reason
+    local result = {schema_version = Telemetry.schemaVersion}
+    local field = ENUM_FIELDS[name]
+    if field then
+        local member = rawget(value, field.key)
+        if type(member) ~= "string" or not field.values[member] then return nil end
+        result[field.key] = member
+    elseif name == "first_care" then
+        local elapsed = rawget(value, "elapsed_seconds")
+        if not finiteNumber(elapsed) or elapsed < 0 or elapsed > 3600 then return nil end
+        result.elapsed_seconds = math.floor(elapsed)
     elseif name == "visit_completed" then
-        if value.source ~= nil then
-            if not VISIT_SOURCES[value.source] then return nil end
-            result.source = value.source
-        end
-        if value.variant ~= nil then
-            if not VARIANTS[value.variant] then return nil end
-            result.variant = value.variant
-        end
-    elseif name ~= "session_ready" and name ~= "heir_selected" and name ~= "purchase_confirmed" then
-        return nil
+        local source, variant = rawget(value, "source"), rawget(value, "variant")
+        if source ~= nil and (type(source) ~= "string" or not VISIT_SOURCES[source]) then return nil end
+        if variant ~= nil and (type(variant) ~= "string" or not VARIANTS[variant]) then return nil end
+        result.source, result.variant = source, variant
     end
-
     return result
 end
 
-function Telemetry:_flush()
-    while #self._queue > 0 do
-        local item = self._queue[1]
+function Telemetry:_drain()
+    while self.queueSize > 0 do
+        local item = self._queue[self._head]
         local ok, accepted = pcall(self._sink, item.name, item.properties)
         if not ok or accepted == false then break end
-        table.remove(self._queue, 1)
+        self._queue[self._head] = nil
+        self._head = self._head % Telemetry.queueLimit + 1
+        self.queueSize -= 1
     end
-    self.queueSize = #self._queue
-    return self.queueSize == 0
+    self._scheduled = false
 end
 
 function Telemetry:flush()
-    return self:_flush()
+    if self.queueSize == 0 or self._scheduled then return true end
+    self._scheduled = true
+    local ok = pcall(self._defer, function() self:_drain() end)
+    if not ok then self._scheduled = false end
+    return ok
 end
 
 function Telemetry:pending()
-    return #self._queue
+    return self.queueSize
 end
 
 function Telemetry:stats()
-    return {queued = #self._queue, dropped = self._dropped}
+    return {queued = self.queueSize, dropped = self.dropCount}
 end
 
 function Telemetry:emit(name, properties)
-    if not Telemetry.events[name] then return false end
-    local cleaned = clean(name, properties)
+    if not self._sink or type(name) ~= "string" or self._once[name] then return false end
+    local cleaned = Telemetry.sanitize(name, properties)
     if not cleaned then return false end
-    if #self._queue >= Telemetry.queueLimit then
-        self._dropped += 1
-        self.dropCount = self._dropped
+    if self.queueSize >= Telemetry.queueLimit then
+        self.dropCount += 1
+        self:flush()
         return false
     end
-    table.insert(self._queue, {name = name, properties = cleaned})
-    self:_flush()
-    return #self._queue == 0
+    if name == "session_ready" or name == "first_care" then self._once[name] = true end
+    local index = (self._head + self.queueSize - 1) % Telemetry.queueLimit + 1
+    self._queue[index] = {name = name, properties = table.freeze(cleaned)}
+    self.queueSize += 1
+    self:flush()
+    return true
+end
+
+local function now(self)
+    local ok, value = pcall(self._clock)
+    return if ok and finiteNumber(value) then value else 0
 end
 
 function Telemetry:ready()
     if self._ready then return false end
     self._ready = true
-    self._startedAt = self._clock()
-    return self:emit("session_ready", {})
+    self._startedAt = now(self)
+    return self:emit("session_ready")
 end
 
 function Telemetry:care(index)
@@ -137,7 +140,7 @@ function Telemetry:care(index)
     local firstOk = true
     if not self._firstCare then
         self._firstCare = true
-        local elapsed = self._clock() - self._startedAt
+        local elapsed = now(self) - self._startedAt
         if not finiteNumber(elapsed) then elapsed = 0 end
         elapsed = math.floor(math.clamp(elapsed, 0, 3600))
         firstOk = self:emit("first_care", {elapsed_seconds = elapsed})
@@ -153,7 +156,7 @@ end
 
 function Telemetry:boom(name, variant)
     if not self._ready or (name ~= "boom_started" and name ~= "boom_completed") then return false end
-    return self:emit(name, {variant = if VARIANTS[variant] then variant else "default"})
+    return self:emit(name, {variant = if variant == nil then "default" else variant})
 end
 
 function Telemetry:heir()
@@ -171,12 +174,12 @@ function Telemetry:saveResult(result)
 end
 
 function Telemetry:rejected(reason)
-    if not self._ready or type(reason) ~= "string" or not REJECT_REASONS[reason] then return false end
-    local now = self._clock()
-    local previous = self._rejectedAt[reason]
-    if previous ~= nil and finiteNumber(now) and now - previous < 0.25 then return false end
-    self._rejectedAt[reason] = if finiteNumber(now) then now else 0
-    return self:emit("command_rejected", {reason = reason})
+    if not self._ready or type(reason) ~= "string" or not REJECT_REASONS[reason] or self._rejected[reason] then return false end
+    -- Sample presence once per code/session: repeated invalid traffic must not
+    -- crowd legitimate gameplay out of the native AnalyticsService rate limit.
+    if not self:emit("command_rejected", {reason = reason}) then return false end
+    self._rejected[reason] = true
+    return true
 end
 
 function Telemetry:purchase()

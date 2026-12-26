@@ -1,5 +1,7 @@
 local Catalog = require("../src/shared/SkillCatalog")
 local Effects = require("../src/shared/EffectResolver")
+local Rules = require("../src/shared/Rules")
+local Personality = require("../src/shared/PersonalityCatalog")
 
 assert(Catalog.version == 1 and #Catalog.ids == 3)
 assert(Catalog.ids[1] == "purr" and Catalog.ids[2] == "hunter" and Catalog.ids[3] == "napper")
@@ -67,4 +69,45 @@ assert(bounded.energyDiscount <= Effects.maxEnergyDiscount)
 assert(bounded.rewardBonus <= Effects.maxRewardBonus and bounded.growthBonus <= Effects.maxGrowthBonus)
 assert(bounded.eligible and bounded.essentialCare)
 
-print("PASS: skill IDs, legacy stat normalization, point cap, unlock authority, replay and bounded effects")
+local migrated = Rules.new()
+migrated.cat.semanticStats, migrated.cat.skillIds = nil, nil
+migrated.cat.stats, migrated.cat.skills = {2, 5, 7}, {true, true, false}
+assert(Rules.migrate(migrated) and Rules.migrate(migrated))
+assert(table.concat(migrated.cat.stats, ",") == "2,5,7,1,1" and migrated.cat.skillIds.hunter and not migrated.cat.skillIds.napper)
+
+migrated.cat.points = 3
+migrated.cat.semanticStats.agility = 9
+assert(Rules.migrate(migrated))
+assert(Rules.apply(migrated, "train", "agility", "train-agility"))
+assert(not Rules.apply(migrated, "train", "intelligence", "train-agility"))
+assert(not Rules.apply(migrated, "train", "agility", "new-request"))
+assert(migrated.cat.points == 2 and migrated.cat.stats[4] == 10 and migrated.cat.stats[5] == 1)
+assert(Rules.apply(migrated, "train", 5) and migrated.cat.semanticStats.intelligence == 2)
+migrated.cat.xp = 119
+assert(Rules.apply(migrated, "care", 4))
+local selected = migrated.cat.boomOptions[1]
+assert(Rules.apply(migrated, "pick", {generation = 1, boomId = migrated.cat.boomId, optionId = selected.optionId}, "pick"))
+assert(migrated.cat.semanticStats.agility == 10 and migrated.cat.semanticStats.intelligence == 2 and migrated.cat.points == 1)
+assert(not Rules.apply(migrated, "unlock", "napper") and not migrated.cat.skillIds.napper)
+assert(migrated.cat.skillIds.hunter)
+assert(Rules.apply(migrated, "care", 3) and migrated.cat.needs[4] == 50)
+
+for _, personality in ipairs(Personality.ids) do
+    for _, level in ipairs({1, 5, 10}) do
+        local high = Rules.new()
+        high.cat.personalityId = personality
+        for _, id in ipairs(Catalog.statIds) do high.cat.semanticStats[id] = level end
+        high.cat.skillIds = {purr = true, hunter = true, napper = true}
+        assert(Rules.migrate(high))
+        high.coins = 135
+        for _, id in ipairs(Rules.itemIds) do assert(Rules.apply(high, "buy", id)) end
+        assert(high.coins == 0)
+        assert(Rules.apply(high, "care", 3))
+        assert(high.cat.needs[4] >= 45 and high.cat.needs[4] <= 50 and high.cat.needs[3] == 100)
+        assert(Rules.apply(high, "care", 4) and high.cat.xp <= 33 and high.coins <= 28)
+        for _, action in ipairs({1, 2, 5, 6}) do assert(Rules.apply(high, "care", action)) end
+        assert(high.coins <= 93 and high.cat.xp <= 93)
+        for _, need in ipairs(high.cat.needs) do assert(need >= 0 and need <= 100) end
+    end
+end
+print("PASS: legacy profile migration, allocation/replay caps, five-stat inheritance, effects and essential care matrix")

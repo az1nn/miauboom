@@ -1,11 +1,15 @@
 -- Diorama local. O servidor é responsável por todo o progresso.
 local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("Shared") else nil
 local Growth = require(if shared then shared:WaitForChild("GrowthConfig") else "../shared/GrowthConfig")
+local Traits = require(shared:WaitForChild("TraitCatalog"))
+local Inventory = require(shared:WaitForChild("Inventory"))
+local Behavior = require(script.Parent:WaitForChild("BehaviorPresenter"))
 local V = Vector3.new
 local F = CFrame.new
 local A = CFrame.Angles
 local rgb = Color3.fromRGB
-local coats = { rgb(251, 164, 71), rgb(134, 141, 179), rgb(252, 216, 177) }
+local coats = {["coat.orange"] = rgb(251, 164, 71), ["coat.gray"] = rgb(134, 141, 179), ["coat.cream"] = rgb(252, 216, 177)}
+local eyes = {["eyes.green"] = rgb(83, 126, 78), ["eyes.blue"] = rgb(65, 127, 161), ["eyes.amber"] = rgb(169, 102, 39)}
 local cream = rgb(255, 244, 218)
 local pink = rgb(255, 133, 151)
 local ink = rgb(81, 47, 41)
@@ -23,7 +27,11 @@ local function piece(parent, size, pos, color, ball)
     p.Parent = parent
     return p
 end
-local function cat(world, coat)
+local function cat(world, c, cosmetic)
+    local traits = c.traitIds or c.traits or c
+    local coat = coats[Traits.normalize("coat", traits.coat or c.coat)]
+    local eye = eyes[Traits.normalize("eyes", traits.eyes)]
+    local tail = Traits.normalize("tail", traits.tail)
     local model = Instance.new("Model")
     local function add(x, y, z, w, h, d, color, roll, box)
         return piece(model, V(w, h, d), F(x, y, z) * A(0, 0, roll or 0), color, not box)
@@ -34,7 +42,8 @@ local function cat(world, coat)
     for _, k in { -1, 1 } do
         add(k * 0.88, 2.95, 0, 0.87, 0.94, 0.68, coat, 0.785, true)
         add(k * 0.88, 3.11, 0.355, 0.48, 0.48, 0.05, pink, 0.785, true)
-        add(k * 0.52, 2.23, 1, 0.3, 0.42, 0.19, ink)
+        add(k * 0.52, 2.23, 1, 0.33, 0.44, 0.19, eye)
+        add(k * 0.52, 2.23, 1.085, 0.15, 0.29, 0.055, ink)
         add(k * 0.52 - 0.04, 2.32, 1.09, 0.095, 0.1, 0.05, cream)
         add(k * 0.22, 1.87, 1, 0.62, 0.43, 0.22, cream)
         add(k * 0.79, 1.93, 0.88, 0.36, 0.15, 0.13, pink)
@@ -48,37 +57,44 @@ local function cat(world, coat)
     for j = -1, 1 do
         add(j * 0.32, 2.88, 0.81, 0.14, 0.46, 0.18, coat:Lerp(ink, 0.32), -j * 0.22)
     end
-    add(0, 1.33, 0.79, 1.62, 0.35, 0.4, rgb(100, 190, 155))
+    local collar = if cosmetic == "cozy_scarf" then rgb(198, 89, 112) else rgb(100, 190, 155)
+    add(0, 1.33, 0.79, 1.62, 0.35, 0.4, collar)
+    if cosmetic == "cozy_scarf" then add(0.67, 1.04, 0.88, 0.39, 0.61, 0.25, collar, 0.35) end
     local sun = rgb(255, 209, 89)
     for j = 0, 4 do
         local angle = j * math.pi * 0.4
         add(-math.sin(angle) * 0.085, 1.26 + math.cos(angle) * 0.085, 1.02,
             0.12, 0.25, 0.08, sun, angle)
     end
-    add(1.26, 1, -0.48, 0.56, 1.86, 0.55, coat, -0.56)
-    add(1.66, 1.7, -0.48, 0.55, 0.65, 0.55, cream)
+    if tail == "tail.curled" then
+        add(1.28, 0.84, -0.48, 0.48, 1.5, 0.48, coat, -0.76)
+        add(1.76, 1.34, -0.48, 0.54, 0.68, 0.48, coat, 0.38)
+        add(1.66, 1.58, -0.48, 0.48, 0.55, 0.48, cream, 0.8)
+    else
+        local wide = if tail == "tail.fluffy" then 0.86 else 0.56
+        add(1.26, 1, -0.48, wide, 1.86, wide, coat, -0.56)
+        add(1.66, 1.7, -0.48, wide, 0.65, wide, cream)
+    end
     model.WorldPivot = F()
     model.Parent = world
     return model
 end
-return function(view, goal)
+return function(view, onPose)
     local world = Instance.new("WorldModel", view)
     local camera = Instance.new("Camera", view)
     camera.FieldOfView = 35
-    camera.CFrame = CFrame.lookAt(V(0, 8, 19), V(0, 3, 0))
+    camera.CFrame = CFrame.lookAt(V(0, 8.4, 20.5), V(0, 3.15, 0))
     view.CurrentCamera = camera
     view.Ambient = rgb(209, 190, 172)
     view.LightDirection = V(-0.4, -1, -0.6)
-    local house, pet, pee, poop, explosion, twins
+    local house, pet, pee, poop, twins, burst, modelKey, catData, cosmetic
     local ball, heart
-    local start = -10
-    local motion = 0
-    local scale = 1
-    local function build(c)
-        world:ClearAllChildren()
-        start = -10
-        explosion = nil
-        twins = nil
+    local props, placed = {}, {}
+    local motion = {}
+    local motionStart, idleStart = 0, 0
+    local idleTick, idle
+    local scale, reduced, pose = 1, false, nil
+    local function build()
         house = Instance.new("Model", world)
         local function block(x, y, z, w, h, d, color, r)
             return piece(house, V(w, h, d), F(x, y, z) * A(0, 0, r or 0), color)
@@ -114,7 +130,7 @@ return function(view, goal)
         end
         round(0, 0.03, 0, 10, 0.15, 7, cream)
         round(0, 0.08, 0, 9.4, 0.16, 6.4, rgb(165, 214, 183))
-        -- Varal preso à casa para acompanhar o BOOM.
+        -- Varal preso à casa; o BOOM não remove nem altera móveis.
         for j = -2, 2 do
             local y = 5.45 + j*j*0.14
             block(j*0.95, y, -4.66, 1.04, 0.055, 0.08, ink, j*0.28)
@@ -135,96 +151,154 @@ return function(view, goal)
         piece(heart, V(0.64,0.64,0.2), A(0,0,math.pi/4), pink)
         heart.WorldPivot = F()
         heart:PivotTo(F(0,-30,0))
-        pet = cat(world, coats[c.coat])
         pee = piece(world, V(1.7, 0.14, 1.2), F(-2.55, 0.19, 3.4), rgb(255, 211, 64), true)
         poop = piece(world, V(1, 0.8, 1), F(2.55, 0.46, 3.4), rgb(119, 69, 47), true)
+        pee.Transparency, poop.Transparency = 1, 1
     end
-    game:GetService("RunService").RenderStepped:Connect(function()
+    build()
+
+    local function updateLayout(layout)
+        for _, slot in Inventory.slots do
+            local itemId = layout and layout[slot]
+            if placed[slot] == itemId then continue end
+            if props[slot] then props[slot]:Destroy() end
+            placed[slot], props[slot] = itemId, nil
+            if not itemId then continue end
+            local prop = Instance.new("Model", house)
+            props[slot] = prop
+            if itemId == "scratcher" then
+                piece(prop, V(1.9, 0.24, 1.7), F(-4.1, 0.16, -3.45), rgb(157, 98, 61))
+                for n = 0, 6 do
+                    piece(prop, V(0.66, 0.3, 0.64), F(-4.1, 0.32 + n * 0.29, -3.45), rgb(201 + n % 2 * 22, 159, 109))
+                end
+            elseif itemId == "golden_bell" then
+                piece(prop, V(0.84, 0.82, 0.84), F(-4.1, 0.49, -3.45), rgb(255, 195, 72), true)
+                piece(prop, V(0.47, 0.1, 0.86), F(-4.1, 0.27, -3.45), ink)
+                piece(prop, V(0.22, 0.22, 0.22), F(-4.1, 0.92, -3.45), cream, true)
+            elseif itemId == "cushion" then
+                piece(prop, V(2.55, 0.55, 2.15), F(5.9, 1.16, -1.5), rgb(179, 144, 220), true)
+            else
+                local n = table.find(Inventory.slots, slot)
+                piece(prop, V(0.85, 0.85, 0.85), F((n - 3.5) * 1.5, 0.45, -3.55), cream)
+            end
+        end
+    end
+
+    local function announcePose(sprite)
+        if pose ~= sprite then
+            pose = sprite
+            onPose(sprite)
+        end
+    end
+
+    local function resetMotion()
+        Behavior.cancel(motion)
+        idleTick = nil
+        idleStart = os.clock()
+        heart:PivotTo(F(0, -30, 0))
+        ball.CFrame = F(-6, 0.9, -1.6)
+        announcePose(nil)
+    end
+
+    local function reveal()
+        if burst then burst.model:Destroy(); burst = nil end
+        if twins or not catData then return end
+        resetMotion()
+        if pet then pet:Destroy(); pet = nil end
+        twins = {}
+        for i, option in ipairs(catData.boomOptions or {}) do
+            local m = cat(world, option)
+            m:ScaleTo(Growth.thresholds[1].scale)
+            m:PivotTo(F((i - 1.5) * 5.6, 0.18, 0.6))
+            twins[i] = m
+        end
+    end
+
+    local function boom(animate)
+        if not catData or catData.phase ~= "choose" or burst or twins then return end
+        resetMotion()
+        if not animate or reduced then reveal(); return end
+        local variant = catData.boomRecord and catData.boomRecord.snapshot and catData.boomRecord.snapshot.boomVariant
+        local colors = {
+            playful = rgb(255, 163, 99), sleepy = rgb(189, 164, 225), curious = rgb(142, 209, 220),
+            affectionate = pink, mischievous = rgb(145, 219, 177),
+        }
+        local tint = colors[variant] or rgb(255, 208, 103)
+        local model = Instance.new("Model", world)
+        local bits = {}
+        for j = 1, 18 do
+            local angle = j * 2.399963
+            local velocity = V(math.cos(angle) * (3 + j % 4), 3.4 + 0.3 * (j % 5), math.sin(angle) * (3 + j % 4))
+            local accent = if cosmetic == "boom_sparkles" then rgb(236, 173, 255) else cream
+            bits[j] = {piece(model, V(0.22, 0.35, 0.13), F(0, 4.1, 0), if j % 2 == 0 then tint else accent), velocity}
+        end
+        burst = {model = model, bits = bits, started = os.clock()}
+    end
+
+    local connection = game:GetService("RunService").RenderStepped:Connect(function()
         local t = os.clock()
-        if explosion then
-            local dt = t - start
-            if dt < 1.55 then
-                for _, b in ipairs(explosion) do
-                    b.part.CFrame = F(b.v * dt + V(0, -24 * dt * dt, 0)) * b.base * A(dt * 3, dt * 4, 0)
-                end
-                if pet then
-                    pet:ScaleTo(2.65 + math.min(dt, 0.32) * 2)
-                    if dt > 0.32 then
-                        pet:Destroy()
-                        pet = nil
-                    end
-                end
-            elseif not twins then
-                house:Destroy()
-                twins = { cat(world, coats[explosion.left]), cat(world, coats[explosion.right]) }
-            else
-                for i, m in twins do
-                    m:PivotTo(F((i - 1.5) * 6, 1 + 0.23 * math.sin(t * 4 + i), 0))
-                end
+        if burst then
+            local dt = t - burst.started
+            for i, bit in ipairs(burst.bits) do
+                bit[1].CFrame = F(V(0, 4.1, 0) + bit[2] * dt - V(0, 7.2 * dt * dt, 0)) * A(dt * 5, dt * i, dt * 2)
             end
-        elseif pet then
-            local dt = t - start
-            local pulse = math.sin(math.pi * math.clamp(dt / 1.6, 0, 1)) ^ 2
-            local play = if motion == 3 then pulse else 0
-            local nap = if motion == 4 then pulse else 0
-            local meal = if motion == 1 or motion == 2 then pulse else 0
-            local love = if motion == 7 then pulse else 0
-            local clean = if motion == 5 or motion == 6 then pulse else 0
-            local x = (if motion == 1 then 1 else -1) * meal * 4.8 - play * 2.3 + nap * 4.5
-            local jump = play * math.abs(math.sin(dt * 8)) * 1.4 + love * 0.38
-            local roll = 0.035 * math.sin(t*2) - nap * 1.2 + love * 0.15 + clean * math.sin(dt*13)*0.15
-            local nod = meal * (0.33 + 0.17 * math.sin(dt*14))
-            local y = 0.18 + jump + math.abs(roll) * scale + nap * 0.94
-            pet:PivotTo(F(x, y, meal*1.64 - nap*1.65) * A(nod, 0.1*math.sin(t), roll))
-            ball.CFrame = F(-6 + 2.7*play, 0.9 + jump*play, -1.6 + 3*play)
-            if love > 0 then
-                heart:PivotTo(F(-1.6, math.min(7.2, 3.3*scale) + dt, 2.8))
-            else
-                heart:PivotTo(F(0,-30,0))
+            if pet and dt > 0.32 then pet:Destroy(); pet = nil end
+        elseif pet and catData.phase ~= "choose" then
+            local elapsed = t - motionStart
+            if motion.active and elapsed >= Behavior.reactionDuration then
+                Behavior.cancel(motion)
+                idleStart, idleTick = t, nil
             end
+            local idleElapsed = t - idleStart
+            local tick = math.floor(idleElapsed / Behavior.idleInterval)
+            if idleTick ~= tick then
+                idleTick = tick
+                idle = Behavior.idle(catData.personalityId, catData.catId or catData.generation, tick)
+            end
+            local animation = if motion.active then motion.animation else if not reduced then idle else nil
+            local duration = if motion.active then Behavior.reactionDuration else Behavior.idleInterval
+            local time = if motion.active then elapsed else idleElapsed % Behavior.idleInterval
+            local x, y, z, pitch, yaw, roll, rollBall, showHeart, sprite = Behavior.frame(animation, time, duration, reduced, scale)
+            pet:PivotTo(F(x, 0.18 + y + math.abs(roll) * scale, z) * A(pitch, yaw, roll))
+            ball.CFrame = F(-6 + 1.9 * rollBall, 0.9 + math.abs(rollBall) * 0.24, -1.6 + math.max(0, rollBall) * 1.9) * A(0, 0, rollBall)
+            heart:PivotTo(if showHeart then F(-1.35, math.min(6.6, 2.7 * scale), 2.65) else F(0, -30, 0))
+            announcePose(sprite)
         end
     end)
-    local function update(c, action, i)
-        if not house or action == "pick" then
-            build(c)
-        end
-        if explosion then
-            return
+
+    local function update(c, layout, reduceMotion, equipped)
+        catData, reduced, cosmetic = c, reduceMotion, equipped
+        updateLayout(layout)
+        local traits = c.traitIds or c.traits or c
+        local key = table.concat({c.catId or tostring(c.generation), Traits.normalize("coat", traits.coat or c.coat),
+            Traits.normalize("eyes", traits.eyes), Traits.normalize("tail", traits.tail), cosmetic or ""}, ":")
+        if modelKey ~= key then
+            modelKey = key
+            resetMotion()
+            if pet then pet:Destroy() end
+            if burst then burst.model:Destroy(); burst = nil end
+            if twins then
+                for _, model in twins do model:Destroy() end
+                twins = nil
+            end
+            pet = cat(world, c, cosmetic)
+            pet:PivotTo(F(0, 0.18, 0))
         end
         local _, _, configuredScale = Growth.stage(c.xp)
         scale = configuredScale
-        pet:ScaleTo(scale)
-        pee.Transparency = if c.pee then 0 else 1
-        poop.Transparency = if c.poop then 0 else 1
-        if action == "care" then
-            start = os.clock()
-            motion = i
-        end
-        if c.phase == "choose" then
-            start = os.clock()
-            heart:Destroy()
-            pee:Destroy()
-            poop:Destroy()
-            local left = c.boomOptions and c.boomOptions[1] and c.boomOptions[1].coat or c.coat % 3 + 1
-            local right = c.boomOptions and c.boomOptions[2] and c.boomOptions[2].coat or (c.coat + 1) % 3 + 1
-            explosion = { left = left, right = right }
-            for j, part in house:GetChildren() do
-                table.insert(
-                    explosion,
-                    { part = part, base = part.CFrame, v = V(
-                        2 * part.Position.X + math.sin(j) * 7,
-                        12 + j % 9,
-                        -4 + j % 7
-                    ) }
-                )
-            end
-        end
+        if pet and pet:GetScale() ~= scale then pet:ScaleTo(scale) end
+        pee.Transparency = if c.phase == "care" and c.pee then 0 else 1
+        poop.Transparency = if c.phase == "care" and c.poop then 0 else 1
+        if reduced and burst then reveal() end
     end
-    local function petCat()
-        if not pet or explosion or os.clock() - start < 1.6 then return false end
-        motion = 7
-        start = os.clock()
-        return true
+
+    local function play(action, index)
+        if not catData or catData.phase ~= "care" then return end
+        local animation = Behavior.reaction(action, index)
+        if not animation then return end
+        Behavior.begin(motion, animation, catData.generation)
+        motionStart = os.clock()
     end
-    return update, petCat
+
+    return {update = update, play = play, boom = boom, skip = reveal, connection = connection}
 end

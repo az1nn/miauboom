@@ -1,5 +1,7 @@
 local Catalog = require("../src/shared/PersonalityCatalog")
 local Presenter = require("../src/client/BehaviorPresenter")
+local Rules = require("../src/shared/Rules")
+local Save = require("../src/server/Save")
 
 assert(Catalog.version == 2)
 assert(#Catalog.ids == 5)
@@ -30,4 +32,17 @@ assert(not state.active and state.animation == nil)
 local played = Presenter.play("heart", {generation = 8})
 assert(played.active and played.animation == "heart" and played.generation == 8)
 
-print("PASS: personality catalog, deterministic idle, fallback and cancellation")
+for _, id in ipairs(Catalog.ids) do
+    local profile = Rules.new()
+    profile.cat.personalityId = id
+    local snapshot = assert(Save.migrate(profile, Rules))
+    assert(snapshot.cat.personalityId == id)
+    for _, action in ipairs({1, 2, 3, 4, 5, 6}) do assert(Rules.apply(snapshot, "care", action)) end
+    assert(snapshot.cat.xp == 36 and snapshot.coins == 33 and snapshot.cat.needs[4] == 90)
+    assert(next(snapshot.inventory.owned) == nil)
+end
+local unknown = Rules.new()
+unknown.cat.personalityId = "historical-unknown"
+assert(Rules.migrate(unknown).cat.personalityId == "neutral")
+assert(Rules.migrate(unknown).cat.personalityId == "neutral")
+print("PASS: personality preferences, deterministic idle, cancellation, migration, and neutral domain effects")

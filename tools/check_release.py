@@ -100,17 +100,17 @@ def check_local_inputs() -> tuple[bool, list[str]]:
     return True, []
 
 
-def public_status(mode: str, strict_status: str) -> str:
-    if mode == "development" and strict_status == "BLOCKED":
-        return "DEV_READY"
-    return strict_status
-
-
-def evaluate(mode: str) -> dict[str, Any]:
+def evaluate(mode: str, evidence_path: Path | None = None) -> dict[str, Any]:
     local_ok, local_reasons = check_local_inputs()
     digest = source_digest()
     sha = git_sha()
-    external_evidence, evidence_errors = load_external_evidence(current_sha=sha)
+    external_evidence, evidence_errors = (
+        load_external_evidence(current_sha=sha)
+        if evidence_path is None
+        else load_external_evidence(evidence_path, current_sha=sha)
+    )
+    if external_evidence and not sha:
+        evidence_errors.append("não foi possível vincular as evidências ao HEAD")
     evidence: list[dict[str, Any]] = []
     evidence.append(
         {
@@ -149,34 +149,35 @@ def evaluate(mode: str) -> dict[str, Any]:
                 }
             )
 
-    enabled_external = [name for name in EXTERNAL_FLAGS if flags().get(name) is True]
-    failures = [
-        f"external flag enabled without homologation: {name}" for name in enabled_external
+    pending_external = [
+        item["id"] for item in evidence if item.get("external") and item["status"] == "BLOCKED"
     ]
-    failures.extend(f"invalid external evidence: {error}" for error in evidence_errors)
-    if failures:
+    configured = flags()
+    unsafe_flags = [name for name in EXTERNAL_FLAGS if configured.get(name) is not False and pending_external]
+    if unsafe_flags:
         evidence.append(
             {
                 "id": "FLAG-SAFETY",
                 "status": "FAIL",
                 "external": False,
                 "source": "FeatureFlags.luau",
-                "detail": "; ".join(failures),
+                "detail": "flags sem homologação: " + ", ".join(unsafe_flags),
+            }
+        )
+    if evidence_errors:
+        evidence.append(
+            {
+                "id": "EXTERNAL-EVIDENCE",
+                "status": "PENDING_EXTERNAL" if mode == "development" else "FAIL",
+                "external": True,
+                "source": "external.json",
+                "detail": "; ".join(evidence_errors),
             }
         )
 
-    status = "GO"
-    if failures or not local_ok:
-        status = "NO-GO"
-    elif any(item["status"] == "BLOCKED" for item in evidence):
-        status = "BLOCKED"
-    strict_status = status
-    pending_external = [
-        item["id"]
-        for item in evidence
-        if item.get("external") and item["status"] == "BLOCKED"
-    ]
-    status = public_status(mode, strict_status)
+    local_failure = bool(unsafe_flags) or not local_ok
+    strict_status = "NO-GO" if local_failure or evidence_errors else "BLOCKED" if pending_external else "GO"
+    status = "DEV_READY" if mode == "development" and pending_external and not local_failure else strict_status
     return {
         "mode": mode,
         "status": status,

@@ -5,6 +5,14 @@ Catalog.maxStat = 10
 Catalog.minStat = 1
 Catalog.maxBankedPoints = 3
 Catalog.statIds = {"strength", "luck", "affection", "agility", "intelligence"}
+Catalog.statNames = {"Força", "Sorte", "Carinho", "Agilidade", "Inteligência"}
+Catalog.statPresentation = {
+    strength = {label = "stat.strength", effect = "stat.strength.effect"},
+    luck = {label = "stat.luck", effect = "stat.luck.effect"},
+    affection = {label = "stat.affection", effect = "stat.affection.effect"},
+    agility = {label = "stat.agility", effect = "stat.agility.effect"},
+    intelligence = {label = "stat.intelligence", effect = "stat.intelligence.effect"},
+}
 
 -- IDs are storage keys.  Display names and localization keys are deliberately
 -- separate so changing Portuguese copy never changes a saved skill.
@@ -43,6 +51,7 @@ Catalog.entries = {
         name = "Ronronar",
         displayName = "Ronronar",
         localizationKey = "skill.purr",
+        effectLocalizationKey = "skill.purr.effect",
         presentationId = "purr",
         paid = false,
         essentialCare = false,
@@ -56,11 +65,11 @@ Catalog.entries = {
         name = "Caçador",
         displayName = "Caçador",
         localizationKey = "skill.hunter",
+        effectLocalizationKey = "skill.hunter.effect",
         presentationId = "hunter",
         paid = false,
         essentialCare = false,
-        -- The server materializes option 1 at BOOM.  The objective form is
-        -- also understood by canUnlock for future transparent unlocks.
+        -- This reward is visible on the server-materialized left option.
         requirements = {requirement("boom_option", {optionIndex = 1, minGeneration = 1})},
         effects = {effect("clean_reward_bonus", "reward_bonus", "clean", 3, 3)},
     },
@@ -69,6 +78,7 @@ Catalog.entries = {
         name = "Que soneca!",
         displayName = "Que soneca!",
         localizationKey = "skill.napper",
+        effectLocalizationKey = "skill.napper.effect",
         presentationId = "napper",
         paid = false,
         essentialCare = false,

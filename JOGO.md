@@ -45,14 +45,13 @@ git remote add origin https://github.com/SEU_USUARIO/SEU_REPO.git
 git push -u origin main
 ~~~
 
-O arquivo do Studio é gerado e ignorado pelo Git. O GitHub Actions verifica o código e gera o artefato, sem publicar na Roblox. Para editar pelo VS Code, use [Rojo 7.5.1](https://github.com/rojo-rbx/rojo/releases/tag/v7.5.1) e [Luau 0.680](https://github.com/luau-lang/luau/releases/tag/0.680) no PATH.
+O GitHub Actions usa o mesmo comando local para verificar specs, assets, testes Python e Luau e build Rojo, sem abrir o Roblox:
 
 ~~~sh
-luau-compile --null src/*/*.luau
-luau tests/progress.luau
-luau tests/save.luau
-rojo build -o MiauBoom.rbxlx
+python3 tools/verify.py
 ~~~
+
+Requer Python 3, Bash e Node.js. Em Linux x86-64, o primeiro uso baixa [Rojo 7.5.1](https://github.com/rojo-rbx/rojo/releases/tag/v7.5.1) e [Luau 0.680](https://github.com/luau-lang/luau/releases/tag/0.680), verifica os hashes e mantém os binários em cache. Em outras plataformas, informe `--tool-dir` com as versões equivalentes. Por padrão o build é temporário; `--artifact caminho.rbxlx` retém uma cópia fora do artefato da raiz. Homologação e publicação têm gates separados.
 
 Opcionalmente rode `rojo serve` e conecte o plugin Rojo no Studio. As fontes canônicas ficam em src/ e default.project.json. Alterações feitas apenas no arquivo gerado podem se perder.
 

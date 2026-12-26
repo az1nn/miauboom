@@ -1,106 +1,52 @@
--- Roblox ProcessReceipt adapter. Developer Products are deliberately absent from
--- the default allowlist; a future product must be passed explicitly by a gated,
--- server-owned configuration.
-local EntitlementService = require(if script then script.Parent.EntitlementService else "../server/EntitlementService")
+-- The only developer-product grant path. Roblox supplies the receipt, never a remote command.
+local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("Shared") else nil
+local Catalog = require(if shared then shared:WaitForChild("PremiumCatalog") else "../shared/PremiumCatalog")
 
 local ReceiptHandler = {}
 ReceiptHandler.__index = ReceiptHandler
-ReceiptHandler.PURCHASE_GRANTED = "PurchaseGranted"
-ReceiptHandler.NOT_PROCESSED_YET = "NotProcessedYet"
-
-local function validId(value)
-    return type(value) == "number"
-        and value == value
-        and value ~= math.huge
-        and value ~= -math.huge
-        and value % 1 == 0
-        and value > 0
-end
-
-local function productFor(products, productId)
-    if type(products) ~= "table" then return nil end
-    return products[productId] or products[tostring(productId)]
-end
+ReceiptHandler.PURCHASE_GRANTED = if script then Enum.ProductPurchaseDecision.PurchaseGranted else "PurchaseGranted"
+ReceiptHandler.NOT_PROCESSED_YET = if script then Enum.ProductPurchaseDecision.NotProcessedYet else "NotProcessedYet"
 
 function ReceiptHandler.new(deps)
-    deps = deps or {}
-    local service = deps.entitlementService or deps.entitlements
-    if service == nil then
-        service = EntitlementService.new(deps)
-    end
     return setmetatable({
-        _entitlements = service,
-        -- Empty by default. This is intentionally not PremiumCatalog: Roblox
-        -- Game Passes are entitlements, not ProcessReceipt products.
-        _products = deps.developerProducts or deps.products or {},
-        _getSession = deps.getSession,
-        _sessions = deps.sessions,
-        _enabled = deps.enabled,
-        _granted = deps.purchaseGranted or ReceiptHandler.PURCHASE_GRANTED,
-        _pending = deps.notProcessedYet or ReceiptHandler.NOT_PROCESSED_YET,
+        _entitlements = deps.entitlements,
+        _resolveSession = deps.resolveSession,
+        _onGranted = deps.onGranted,
     }, ReceiptHandler)
 end
 
-function ReceiptHandler:isAllowlisted(productId)
-    local entry = productFor(self._products, productId)
-    return type(entry) == "table"
-        and entry.allowlisted ~= false
-        and entry.kind == "developer_product"
-        and type(entry.itemId) == "string"
-        and entry.itemId ~= ""
-        and (entry.productId == nil or entry.productId == productId)
-end
-
-function ReceiptHandler:_session(receiptInfo, supplied)
-    if type(supplied) == "table" then return supplied end
-    if type(receiptInfo) ~= "table" then return nil end
-    if type(receiptInfo.session) == "table" then return receiptInfo.session end
-    local playerId = receiptInfo.PlayerId or receiptInfo.playerId
-    if type(self._getSession) == "function" then
-        local ok, session = pcall(self._getSession, playerId)
-        if ok and type(session) == "table" then return session end
-    end
-    if type(self._sessions) == "table" then
-        return self._sessions[playerId] or self._sessions[tostring(playerId)]
-    end
-    return nil
-end
-
-function ReceiptHandler:process(receiptInfo, suppliedSession)
+function ReceiptHandler:process(receiptInfo)
     if type(receiptInfo) ~= "table" then return false, "INVALID_RECEIPT" end
-    local purchaseId = receiptInfo.PurchaseId or receiptInfo.purchaseId
-    local playerId = receiptInfo.PlayerId or receiptInfo.playerId
-    local productId = receiptInfo.ProductId or receiptInfo.productId
-    if type(purchaseId) ~= "string" or purchaseId == "" or #purchaseId > 128 then
+    local purchaseId, playerId, productId = receiptInfo.PurchaseId, receiptInfo.PlayerId, receiptInfo.ProductId
+    if type(purchaseId) ~= "string" or #purchaseId == 0 or #purchaseId > 128 or purchaseId:find("%c")
+        or not Catalog.isPlatformId(playerId) or not Catalog.isPlatformId(productId)
+    then
         return false, "INVALID_RECEIPT"
     end
-    if not validId(playerId) or not validId(productId) then return false, "INVALID_RECEIPT" end
-    if not self:isAllowlisted(productId) then return false, "INVALID_PRODUCT" end
-    local session = self:_session(receiptInfo, suppliedSession)
-    if not session then return false, "UNAVAILABLE" end
-    local ownerId = session.userId or session.playerId or session.PlayerId
-    if ownerId ~= nil and ownerId ~= playerId then return false, "NOT_AUTHORIZED" end
-    if self._enabled == false then
-        -- Existing ledger entries remain replayable so a retried Roblox receipt
-        -- cannot be lost just because the presentation flag was rolled back.
-        local profile = if type(session.profile) == "table" then session.profile else session
-        local ledger = if type(profile.receiptLedger) == "table" then profile.receiptLedger else nil
-        if not ledger or ledger[purchaseId] == nil then return false, "UNAVAILABLE" end
+    if not self._entitlements:receiptProduct(productId) then return false, "INVALID_PRODUCT" end
+    local session = self._resolveSession(playerId)
+    if not session or type(session.profile) ~= "table" then return false, "UNAVAILABLE" end
+    if session.userId ~= playerId then return false, "NOT_AUTHORIZED" end
+    local ok, reason = self._entitlements:grantReceipt(session, purchaseId, productId)
+    if ok and reason == "GRANTED" and self._onGranted then
+        -- A delivery failure cannot undo a durable grant or change the Roblox acknowledgement.
+        pcall(self._onGranted, session, reason)
     end
-    local entry = productFor(self._products, productId)
-    local ok, reason = self._entitlements:grantReceipt(session, purchaseId, productId, entry)
     return ok, reason
 end
 
-function ReceiptHandler:processReceipt(receiptInfo, suppliedSession)
-    local ok = self:process(receiptInfo, suppliedSession)
-    return if ok then self._granted else self._pending
+function ReceiptHandler:processReceipt(receiptInfo)
+    local ok = self:process(receiptInfo)
+    return if ok then ReceiptHandler.PURCHASE_GRANTED else ReceiptHandler.NOT_PROCESSED_YET
 end
 
-function ReceiptHandler:callback()
-    return function(receiptInfo)
+function ReceiptHandler:bind(marketplace)
+    if self._bound or not marketplace or not self._entitlements:hasReceiptProducts() then return end
+    -- ProcessReceipt is a single server callback. Main owns exactly one adapter.
+    marketplace.ProcessReceipt = function(receiptInfo)
         return self:processReceipt(receiptInfo)
     end
+    self._bound = true
 end
 
 return ReceiptHandler

@@ -15,8 +15,10 @@ Protocol.actions = {
     pick = true,
     place = true,
     visit = true,
-    react = true,
     affection = true,
+    tutorial = true,
+    preferences = true,
+    premium = true,
 }
 
 Protocol.statuses = {OK = true, REJECTED = true}
@@ -126,6 +128,21 @@ local function safePayload(value, depth, count)
     return true, count
 end
 
+local visitFields = {
+    list = {},
+    optIn = {enabled = true},
+    effects = {enabled = true},
+    request = {targetHandle = true},
+    approve = {visitId = true},
+    revoke = {visitId = true},
+    leave = {visitId = true},
+    view = {visitId = true},
+    help = {visitId = true},
+    react = {visitId = true, reaction = true},
+}
+for _, fields in visitFields do fields.operation = true end
+
+local reactions = {wave = true, heart = true, cheer = true}
 local function validateInput(action, input)
     if action == "sync" or action == "affection" then
         return input == nil
@@ -148,41 +165,39 @@ local function validateInput(action, input)
         return input.purchaseId == nil or validString(input.purchaseId, Protocol.maxRequestId, false)
     elseif action == "pick" then
         return integer(input, 1, 2) or validString(input, 80, false)
+            or (type(input) == "table" and onlyFields(input, {boomId = true, optionId = true})
+                and validString(input.boomId, 80, false) and validString(input.optionId, 80, false))
     elseif action == "place" then
-        if type(input) ~= "table" or not onlyFields(input, {slot = true, itemId = true}) then
+        if type(input) ~= "table" or not onlyFields(input, {slot = true, itemId = true, layoutRevision = true}) then
             return false
         end
-        return validString(input.slot, 16, false) and validString(input.itemId, 64, false)
+        return integer(input.layoutRevision, 0, 1000000000) and validString(input.slot, 16, false)
+            and (if input.slot == "reset" then input.itemId == nil else validString(input.itemId, 64, false))
     elseif action == "visit" then
-        if type(input) ~= "table" or not onlyFields(input, {
-            ownerId = true,
-            targetUserId = true,
-            capability = true,
-            permission = true,
-        }) then
-            return false
-        end
-        local owner = input.ownerId or input.targetUserId
-        if not integer(owner, 1) then
-            return false
-        end
-        local capability = input.capability or input.permission
-        return capability == nil or capability == "view" or capability == "predefined_reaction"
-    elseif action == "react" then
-        if type(input) == "string" then
-            return validString(input, 32, false)
-        end
-        if type(input) ~= "table" or not onlyFields(input, {reaction = true}) then
-            return false
-        end
-        return validString(input.reaction, 32, false)
+        if type(input) ~= "table" or type(input.operation) ~= "string" then return false end
+        local fields = visitFields[input.operation]
+        if not fields or not onlyFields(input, fields) then return false end
+        if input.operation == "list" then return true end
+        if input.operation == "optIn" or input.operation == "effects" then return type(input.enabled) == "boolean" end
+        if input.operation == "request" then return validString(input.targetHandle, 80, false) end
+        return validString(input.visitId, 80, false)
+            and (input.operation ~= "react" or reactions[input.reaction] == true)
+    elseif action == "preferences" then
+        return type(input) == "table" and next(input) ~= nil and onlyFields(input, {reducedMotion = true, soundEnabled = true})
+            and (input.reducedMotion == nil or type(input.reducedMotion) == "boolean")
+            and (input.soundEnabled == nil or type(input.soundEnabled) == "boolean")
+    elseif action == "tutorial" then
+        return input == "skip" or input == "reopen"
+    elseif action == "premium" then
+        return type(input) == "table" and onlyFields(input, {operation = true, itemId = true})
+            and ((input.operation == "list" and input.itemId == nil)
+                or ((input.operation == "prompt" or input.operation == "equip") and validString(input.itemId, 64, false)))
     end
     return false
 end
 
-function Protocol.isFinite(value)
-    return finite(value)
-end
+Protocol.isFinite = finite
+Protocol.isRequestId = validRequestId
 
 function Protocol.validate(command)
     if type(command) ~= "table" or not onlyFields(command, envelopeFields) then
@@ -204,6 +219,9 @@ function Protocol.validate(command)
         return false, "INVALID_INPUT"
     end
     if not validateInput(command.action, command.input) then
+        return false, "INVALID_INPUT"
+    end
+    if command.action == "pick" and type(command.input) ~= "table" then
         return false, "INVALID_INPUT"
     end
     local ok = safePayload(command.input, 0)

@@ -1,10 +1,14 @@
--- Roblox-free command boundary. Main.server.luau adapts RemoteEvent/Players to this service.
+-- Roblox-free owner command boundary. RemoteEvent never dispatches directly to game rules.
 local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("Shared") else nil
-local Protocol = require(if shared then shared:WaitForChild("Protocol") else "../shared/Protocol")
-local Transport = require(if shared then shared:WaitForChild("Transport") else "../shared/Transport")
+local Protocol = require(if shared then shared.Protocol else "../shared/Protocol")
+local Transport = require(if shared then shared.Transport else "../shared/Transport")
+local Growth = require(if shared then shared.GrowthConfig else "../shared/GrowthConfig")
+local CareConfig = require(if shared then shared.CareConfig else "../shared/CareConfig")
+local FTUE = require(if shared then shared.FTUE else "../shared/FTUE")
 
 local CommandService = {}
 CommandService.__index = CommandService
+local replyLimit = 64
 
 local reasonByMessage = {
     ["Ação inválida."] = "INVALID_INPUT",
@@ -12,138 +16,227 @@ local reasonByMessage = {
     ["Essa escolha já foi feita."] = "CONFLICT",
     ["Faltam moedas. Cuide do gatinho!"] = "INSUFFICIENT_FUNDS",
     ["Você já tem esse item."] = "CONFLICT",
-    ["Sem pontos ou atributo no máximo."] = "NOT_ELIGIBLE",
-    ["O chão já está limpo."] = "NOT_ELIGIBLE",
-    ["Essa necessidade já está satisfeita."] = "NOT_ELIGIBLE",
-    ["Limpe a sujeira primeiro."] = "NOT_ELIGIBLE",
-    ["Hora de dormir!"] = "NOT_ELIGIBLE",
+    INVALID_LAYOUT = "INVALID_INPUT", INVALID_SLOT = "INVALID_INPUT", INVALID_PRODUCT = "UNAVAILABLE",
+    ALREADY_OWNED = "CONFLICT", STALE_LAYOUT = "STALE_REVISION", INVALID_OPTION = "INVALID_INPUT",
 }
 
-local function now(self)
-    return self._clock()
-end
-
-local function fallbackRequestId(service, envelope)
-    if type(envelope) == "table" and type(envelope.requestId) == "string" then
-        return envelope.requestId
-    end
-    service._legacySequence += 1
-    return "legacy-" .. tostring(service._legacySequence)
-end
-
 local function reasonFor(value)
-    if type(value) == "string" and Protocol.reasons[value] then return value end
-    if type(value) == "string" and reasonByMessage[value] then return reasonByMessage[value] end
-    return "NOT_ELIGIBLE"
+    if type(value) ~= "string" then return "NOT_ELIGIBLE" end
+    return if Protocol.reasons[value] then value else reasonByMessage[value] or "NOT_ELIGIBLE"
+end
+
+local function revision(session)
+    return session.commandRevision or session.revision or 0
 end
 
 function CommandService.new(deps)
-    deps = deps or {}
-    assert(type(deps.rules) == "table" and type(deps.rules.apply) == "function", "rules required")
     return setmetatable({
         _rules = deps.rules,
         _inventory = deps.inventory,
         _visits = deps.visits,
-        _receipts = deps.receipts,
-        _clock = if type(deps.clock) == "function" then deps.clock else os.clock,
+        _premium = deps.premium,
+        _names = deps.names,
+        _persist = deps.persist,
+        _clock = deps.clock or os.clock,
         _telemetry = deps.telemetry,
-        _snapshot = if type(deps.snapshot) == "function" then deps.snapshot else function(profile) return profile end,
-        _minInterval = if type(deps.minInterval) == "number" then deps.minInterval else 0.18,
+        _snapshot = deps.snapshot,
+        _minInterval = deps.minInterval or 0.18,
         _legacySequence = 0,
     }, CommandService)
 end
 
-function CommandService:_parse(envelope, value, generation)
-    if type(envelope) == "table" then
-        if envelope.protocolVersion == Protocol.protocolVersion then
-            return Protocol.parse(envelope)
-        end
-        return Transport.parse(envelope)
-    end
-    local command = Transport.parse(envelope, value, generation)
-    if not command then return nil, "INVALID_INPUT" end
-    command.requestId = fallbackRequestId(self, envelope)
-    command.protocolVersion = Protocol.protocolVersion
-    return command, command.requestId
+function CommandService:_legacyId()
+    self._legacySequence += 1
+    return "legacy-" .. self._legacySequence
 end
 
-function CommandService:_response(command, status, reason, session, snapshot)
-    local generation = if session and session.profile and session.profile.cat then session.profile.cat.generation else nil
-    local revision = if session then session.commandRevision or session.revision or 0 else nil
-    if status == "OK" then
-        local response = Protocol.ok(command.requestId, generation, revision, snapshot)
-        return response or Protocol.ok(command.requestId, generation, revision, nil)
+function CommandService:_response(session, id, status, reason, includeSnapshot)
+    local generation = session.profile.cat.generation
+    local snapshot = if includeSnapshot and self._snapshot then self._snapshot(session.profile) else nil
+    return Protocol.response(id, status, reason, generation, revision(session), snapshot)
+        or Protocol.response(id, status, reason, generation, revision(session), nil)
+end
+
+local function remember(session, id, status, reason)
+    local recent = session.recentCommands
+    if not recent then
+        recent = {map = {}, order = {}, head = 1}
+        session.recentCommands = recent
     end
-    local response = Protocol.error(command.requestId, reason or "INVALID_INPUT", generation, revision, snapshot)
-    return response or Protocol.error(command.requestId, reason or "INVALID_INPUT", generation, revision, nil)
+    local index = recent.head
+    local previous = recent.order[index]
+    if previous then recent.map[previous] = nil end
+    recent.order[index] = id
+    recent.map[id] = {status, reason}
+    recent.head = index % replyLimit + 1
+end
+
+local function isRead(command)
+    local action = command.action
+    return action == "sync" or (action == "visit" and (command.input.operation == "list" or command.input.operation == "view"))
+        or (action == "premium" and command.input.operation == "list")
+end
+
+local function changesProfile(command)
+    local action = command.action
+    if action == "sync" then return false end
+    if action == "visit" then return command.input.operation == "help" end
+    if action == "premium" then return command.input.operation == "equip" end
+    return true
 end
 
 function CommandService:_dispatch(session, command)
-    local profile = session.profile
-    local action = command.action
-    local input = command.input
-    if action == "sync" then return true, "OK" end
-    if action == "visit" and self._visits and type(self._visits.handle) == "function" then
-        return self._visits:handle(session, input)
-    end
-    if action == "place" and self._inventory and type(self._inventory.place) == "function" then
-        return self._inventory.place(profile, input.slot, input.itemId, command.expectedRevision, command.requestId)
+    local profile, action, input = session.profile, command.action, command.input
+    if action == "sync" then return true end
+    if action == "name" then
+        if not self._names then return false, "UNAVAILABLE" end
+        return self._names:rename(session, input)
+    elseif action == "visit" then
+        if not self._visits then return false, "UNAVAILABLE" end
+        return self._visits:handle(session, input, command.requestId)
+    elseif action == "premium" then
+        if not self._premium then return false, "UNAVAILABLE" end
+        return self._premium:handle(session.player, session, input, command.generation)
+    elseif action == "place" then
+        if not self._inventory then return false, "UNAVAILABLE" end
+        if input.slot == "reset" then
+            return self._inventory.resetLayout(profile, input.layoutRevision, command.requestId)
+        end
+        return self._inventory.place(profile, input.slot, input.itemId, input.layoutRevision, command.requestId)
+    elseif action == "preferences" then
+        for key, value in input do profile.preferences[key] = value end
+        return true, "Preferências atualizadas."
+    elseif action == "tutorial" then
+        if input == "skip" then FTUE.dismiss(profile.ftue) else FTUE.reopen(profile.ftue) end
+        return true
+    elseif action == "pick" then
+        local cat = profile.cat
+        local boomId, optionId
+        if type(input) == "table" then
+            boomId, optionId = input.boomId, input.optionId
+        else
+            boomId = cat.boomId
+            local option = if type(input) == "number" then cat.boomOptions and cat.boomOptions[input] else nil
+            optionId = if option then option.optionId else input
+        end
+        return self._rules.apply(profile, action, {boomId = boomId, optionId = optionId, generation = command.generation}, command.requestId)
     end
     return self._rules.apply(profile, action, input, command.requestId)
 end
 
-function CommandService:handle(session, envelope, value, generation)
-    if type(session) ~= "table" or type(session.profile) ~= "table" then return nil, "UNAVAILABLE" end
-    local command, parseReason = self:_parse(envelope, value, generation)
-    local requestId = command and command.requestId or fallbackRequestId(self, envelope)
+local function emit(telemetry, session, command, previousXp, previousFtue, detail)
+    if not telemetry then return end
+    local profile = session.profile
+    if command.action == "care" then
+        telemetry:care(command.input)
+        for _, transition in Growth.transitions(previousXp, profile.cat.xp) do
+            if transition.kind == "boom" then
+                telemetry:boom("boom_started", if profile.preferences and profile.preferences.reducedMotion then "reduced_motion" else "full")
+            else
+                telemetry:stage(transition.id)
+            end
+        end
+    elseif command.action == "pick" then
+        telemetry:boom("boom_completed", if profile.preferences and profile.preferences.reducedMotion then "reduced_motion" else "full")
+        telemetry:heir()
+    elseif command.action == "tutorial" then
+        telemetry:tutorial(command.input)
+    elseif command.action == "visit" and command.input.operation == "help" then
+        telemetry:visit("coop")
+    elseif command.action == "premium" and detail == "GRANTED" then
+        telemetry:purchase()
+    end
+    if profile.ftue and profile.ftue.step ~= previousFtue then telemetry:tutorial(profile.ftue.step) end
+end
+
+function CommandService:handle(session, envelope, input, generation)
+    if not session or not session.profile or session.failed then return nil end
+    local v2 = type(envelope) == "table" and envelope.protocolVersion == Protocol.protocolVersion
+    local command, invalid
+    if v2 then
+        command, invalid = Protocol.parse(envelope)
+    else
+        command, invalid = Transport.parse(envelope, input, generation)
+    end
+    local id = command and command.requestId or (type(envelope) == "table" and envelope.requestId)
+    if not Protocol.isRequestId(id) then id = self:_legacyId() end
+    local telemetry = session.telemetry or self._telemetry
     if not command then
-        return Protocol.error(requestId, reasonFor(parseReason), session.profile.cat and session.profile.cat.generation, session.revision or 0)
+        local reason = reasonFor(invalid or "INVALID_INPUT")
+        if telemetry then telemetry:rejected(reason) end
+        return self:_response(session, id, "REJECTED", reason, false)
     end
-    session.requests = session.requests or {}
-    session.responses = session.responses or {}
-    if session.responses[requestId] then return session.responses[requestId] end
-    local current = now(self)
-    if session.lastCommandAt and current - session.lastCommandAt < self._minInterval then
-        local response = self:_response(command, "REJECTED", "RATE_LIMITED", session)
-        session.responses[requestId] = response
-        return response
+    command.requestId = id
+    local readOnly = isRead(command)
+    local prior = session.recentCommands and session.recentCommands.map[id]
+    if prior and not readOnly then
+        local reply = self:_response(session, id, prior[1], prior[2], true)
+        reply.replay = true
+        return reply
     end
-    session.lastCommandAt = current
-    if Protocol.seen(session, requestId) then
-        return session.responses[requestId] or self:_response(command, "REJECTED", "CONFLICT", session)
+
+    local function reject(reason, cache)
+        if cache and not readOnly then remember(session, id, "REJECTED", reason) end
+        if telemetry then telemetry:rejected(reason) end
+        return self:_response(session, id, "REJECTED", reason, false)
+    end
+
+    local action = command.action
+    local now = self._clock()
+    if action ~= "sync" then
+        if session.commandBusy or session.premiumWriting then return reject("RATE_LIMITED", false) end
+        if session.lastCommandAt and now - session.lastCommandAt < self._minInterval then return reject("RATE_LIMITED", true) end
+        session.lastCommandAt = now
     end
     local cat = session.profile.cat
-    if command.generation ~= nil and command.generation ~= cat.generation then
-        local response = self:_response(command, "REJECTED", "STALE_GENERATION", session)
-        session.responses[requestId] = response
+    if not readOnly and command.generation == nil then return reject("INVALID_INPUT", true) end
+    if command.generation ~= nil and command.generation ~= cat.generation then return reject("STALE_GENERATION", true) end
+    if v2 and not readOnly and command.expectedRevision == nil then return reject("INVALID_INPUT", true) end
+    if command.expectedRevision ~= nil and command.expectedRevision ~= revision(session) then return reject("STALE_REVISION", true) end
+    if cat.phase == "choose" and action ~= "pick" and action ~= "sync" and action ~= "preferences"
+        and action ~= "tutorial" and action ~= "visit" then
+        return reject("INVALID_PHASE", true)
+    end
+    local careKind = if action == "care" then CareConfig.kind(command.input) elseif action == "affection" then "affection" else nil
+    local lastCare = careKind and session.careAcceptedAt and session.careAcceptedAt[careKind]
+    if lastCare and now - lastCare < CareConfig.cooldowns[careKind] then return reject("RATE_LIMITED", true) end
+    local previousXp, previousPhase = cat.xp, cat.phase
+    local previousFtue = session.profile.ftue and session.profile.ftue.step
+    if action ~= "sync" then session.commandBusy = true end
+    local ok, detail = self:_dispatch(session, command)
+    if ok and detail ~= "REPLAY" and self._persist and (action == "pick" or action == "buy" or action == "place"
+        or (previousPhase == "care" and session.profile.cat.phase == "choose")) then
+        local durable, failure = self._persist(session)
+        if not durable then ok, detail = false, failure end
+    end
+    if action ~= "sync" then session.commandBusy = false end
+    if not ok then return reject(reasonFor(detail), true) end
+    if detail == "REPLAY" then
+        if not readOnly then remember(session, id, "OK", nil) end
+        local response = self:_response(session, id, "OK", nil, true)
+        response.replay = true
         return response
     end
-    local currentRevision = session.commandRevision or session.revision or 0
-    if command.expectedRevision ~= nil and command.expectedRevision ~= currentRevision then
-        local response = self:_response(command, "REJECTED", "STALE_REVISION", session)
-        session.responses[requestId] = response
-        return response
+    if changesProfile(command) or (action == "premium" and detail == "GRANTED") then
+        local nextRevision = revision(session) + 1
+        session.commandRevision, session.revision = nextRevision, nextRevision
     end
-    if cat.phase == "choose" and command.action ~= "pick" and command.action ~= "sync" then
-        local response = self:_response(command, "REJECTED", "INVALID_PHASE", session)
-        session.responses[requestId] = response
-        return response
+    if careKind then
+        session.careAcceptedAt = session.careAcceptedAt or {}
+        session.careAcceptedAt[careKind] = now
     end
-    local ok, result = self:_dispatch(session, command)
-    if ok then
-        if command.action ~= "sync" then
-            local nextRevision = (session.commandRevision or session.revision or 0) + 1
-            session.commandRevision = nextRevision
-            session.revision = nextRevision
-        end
-        local response = self:_response(command, "OK", nil, session, self._snapshot(session.profile))
-        session.responses[requestId] = response
-        return response
+    if not readOnly then remember(session, id, "OK", nil) end
+    emit(telemetry, session, command, previousXp, previousFtue, detail)
+    local response = self:_response(session, id, "OK", nil, true)
+    if action == "visit" or action == "premium" then
+        if type(detail) == "table" then response.result = detail end
+    elseif type(detail) == "string" then
+        response.message = detail
     end
-    local response = self:_response(command, "REJECTED", reasonFor(result), session)
-    session.responses[requestId] = response
-    if self._telemetry and type(self._telemetry.rejected) == "function" then
-        self._telemetry:rejected(reasonFor(result))
+    response.action = action
+    if action == "care" then
+        response.careIndex = command.input
+        response.startedBoom = previousPhase == "care" and session.profile.cat.phase == "choose"
     end
     return response
 end

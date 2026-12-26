@@ -1,4 +1,11 @@
 # Rastreabilidade de requisitos, critérios e tarefas
+
+A matriz operacional atual está em [`criteria-matrix.md`](criteria-matrix.md) e é validada por
+`python3 tools/check_criteria.py`. As tabelas abaixo preservam o inventário Spec Kit
+original; `NOT_RUN` nelas significa que a homologação da revisão documental ainda não
+foi atualizada, não que a cobertura offline esteja ausente. Critérios externos permanecem
+não bloqueantes e só viram `PASS` com evidência real vinculada ao SHA.
+
 | Spec | Marco | Título | Requisitos | Critérios | Estado |
 |---|---|---|---|---|---|
 | MB-001 | M0 | Baseline, homologação e integridade | MB-001-FR01…FR07 | MB-001-AC1…AC7 | NOT_STARTED |

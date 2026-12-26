@@ -18,7 +18,10 @@ valid = {
             "source": "Studio",
             "environment": "Windows Studio",
             "recordedAt": "2026-12-25T00:00:00Z",
-            "checks": {"journey": True, "reconnect": True},
+            "checks": {
+                "criticalJourney": True, "reconnectDuringChoose": True,
+                "realDataStore": True, "noProductionData": True,
+            },
             "artifacts": ["docs/external-evidence.md"],
         }
     },
@@ -49,4 +52,8 @@ invalid = {**valid, "gates": {"MB-012-AC2": {"status": "PASS", "source": "fake"}
 _, errors = validate(invalid, sha)
 assert errors
 
-print("PASS: external evidence schema, SHA binding, PASS artifacts and BLOCKED reasons")
+item = valid["gates"]["MB-012-AC2"]
+_, errors = validate({**valid, "gates": {"MB-012-AC2": {**item, "checks": {"unrelated": True}}}}, sha)
+assert any("realDataStore" in error and "reconnectDuringChoose" in error for error in errors)
+
+print("PASS: external evidence schema, SHA binding, required PASS checks and artifacts, BLOCKED reasons")

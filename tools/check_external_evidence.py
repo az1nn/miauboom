@@ -10,9 +10,14 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE_PATH = ROOT / "evidence" / "external.json"
-GATES = {
-    "MB-012-AC2", "MB-012-AC3", "MB-012-AC4", "MB-012-AC5",
-    "MB-012-AC6", "MB-012-AC7", "MB-012-AC8",
+REQUIRED_CHECKS = {
+    "MB-012-AC2": {"criticalJourney", "reconnectDuringChoose", "realDataStore", "noProductionData"},
+    "MB-012-AC3": {"multiClientIsolation", "socialWhenEnabled", "premiumWhenEnabled"},
+    "MB-012-AC4": {"realTargetDevice", "budgetApproved", "performanceWithinBudget"},
+    "MB-012-AC5": {"killSwitch", "rollback", "ownershipPreserved", "schemaPreserved"},
+    "MB-012-AC6": {"assetsAndLicenses", "childSafety", "accessibility", "classification", "storeAssets"},
+    "MB-012-AC7": {"creatorAnalytics", "funnelAndCohorts", "sampleMinimum", "privacyAndResponse"},
+    "MB-012-AC8": {"ownerAuthorized", "revisionVerified", "environmentAndScopeVerified"},
 }
 STATUSES = {"PASS", "BLOCKED"}
 
@@ -52,7 +57,7 @@ def validate(data: Any, current_sha: str | None = None) -> tuple[dict[str, dict[
     result: dict[str, dict[str, Any]] = {}
     errors: list[str] = []
     for gate_id, item in gates.items():
-        if gate_id not in GATES:
+        if gate_id not in REQUIRED_CHECKS:
             errors.append(f"unknown gate: {gate_id}")
             continue
         if not isinstance(item, dict):
@@ -73,8 +78,12 @@ def validate(data: Any, current_sha: str | None = None) -> tuple[dict[str, dict[
             if not isinstance(artifacts, list) or not artifacts or not all(_artifact_exists(path) for path in artifacts):
                 errors.append(f"{gate_id}: PASS requires existing repository artifacts")
             checks = item.get("checks")
-            if not isinstance(checks, dict) or not checks or any(value is not True for value in checks.values()):
+            if not isinstance(checks, dict) or any(value is not True for value in checks.values()):
                 errors.append(f"{gate_id}: PASS requires all checks=true")
+            else:
+                missing = REQUIRED_CHECKS[gate_id] - checks.keys()
+                if missing:
+                    errors.append(f"{gate_id}: PASS missing required checks: {', '.join(sorted(missing))}")
         elif not _non_empty(item.get("reason"), 512):
             errors.append(f"{gate_id}: BLOCKED requires reason")
         result[gate_id] = item
@@ -86,8 +95,8 @@ def load(path: Path = EVIDENCE_PATH, current_sha: str | None = None) -> tuple[di
         return {}, []
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        return {}, [f"cannot read {path.relative_to(ROOT)}: {error}"]
+    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        return {}, [f"cannot read {path.name}: {error}"]
     return validate(data, current_sha)
 
 

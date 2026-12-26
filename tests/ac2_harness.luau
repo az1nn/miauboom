@@ -36,8 +36,23 @@ assert(b.profile.coins == 0 and b.profile.cat.generation == 1)
 local reconnected = open("a")
 assert(reconnected.profile.cat.phase == "choose" and reconnected.profile.cat.boomId == boomId)
 assert(reconnected.profile.cat.boomOptions[1].optionId == options[1] and reconnected.profile.cat.boomOptions[2].optionId == options[2])
-local picked = command:handle(reconnected, {protocolVersion = 2, requestId = "a-pick", action = "pick", generation = 1, expectedRevision = reconnected.revision, input = options[1]})
+local racer = open("a")
+local picked = command:handle(reconnected, {protocolVersion = 2, requestId = "a-pick", action = "pick", generation = 1,
+    expectedRevision = reconnected.revision, input = {boomId = boomId, optionId = options[1]}})
 assert(picked.status == "OK" and reconnected.profile.cat.generation == 2)
-local stale = command:handle(reconnected, {protocolVersion = 2, requestId = "a-stale", action = "pick", generation = 1, expectedRevision = 0, input = options[2]})
+local stale = command:handle(reconnected, {protocolVersion = 2, requestId = "a-stale", action = "pick", generation = 1,
+    expectedRevision = 0, input = {boomId = boomId, optionId = options[2]}})
 assert(stale.status == "REJECTED" and (stale.reasonCode == "STALE_GENERATION" or stale.reasonCode == "STALE_REVISION"))
-print("PASS: AC2 local rehearsal isolates A/B and preserves BOOM through reconnect; Studio/DataStore evidence still external")
+
+-- A second server can propose a different choice based on the same saved BOOM.
+-- Only the successful compare-and-swap can be durably acknowledged.
+assert(Save.write(reconnected, "first-heir", reconnected.profile))
+local competing = command:handle(racer, {protocolVersion = 2, requestId = "a-competitor", action = "pick", generation = 1,
+    expectedRevision = racer.revision, input = {boomId = boomId, optionId = options[2]}})
+assert(competing.status == "OK")
+local wrote, reason = Save.write(racer, "second-heir", racer.profile)
+assert(not wrote and reason == "CONFLICT")
+local restored = open("a")
+assert(restored.profile.cat.generation == 2 and restored.profile.family.lineage[1].selectedOptionId == options[1])
+assert(open("b").profile.coins == 0 and b.profile.cat.phase == "care")
+print("PASS: local A/B isolation, stable choose reconnect, stale generation and one durable heir")

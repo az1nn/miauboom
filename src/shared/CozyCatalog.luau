@@ -41,6 +41,16 @@ Cozy.atlas = {
 Cozy.assetIds = {}
 Cozy.allowlistedAssetIds = {}
 Cozy.fallback = "3d"
+Cozy.palette = {
+    cream = "FFF6E5", cocoa = "512F29", mint = "BFE4CE", apricot = "FFB78A",
+    lavender = "E4D9FA", sky = "C7E7FA", sun = "FFE199",
+}
+Cozy.extractSize = 512
+Cozy.keys = {"quarto", "laranja", "cinza", "creme", "sono", "salto", "feliz", "comida", "agua", "brincar", "dormir", "xixi", "coco"}
+Cozy.hotspots = {
+    ["3d"] = {{0.72, 0.73}, {0.28, 0.73}, {0.22, 0.57}, {0.78, 0.57}, {0.40, 0.78}, {0.60, 0.78}},
+    illustrated = {{0.75, 0.82}, {0.25, 0.82}, {0.17, 0.69}, {0.88, 0.63}, {0.36, 0.84}, {0.64, 0.84}},
+}
 
 function Cozy.validateAssetId(id, key)
     if type(id) ~= "number" or id ~= id or id % 1 ~= 0 or id <= 0 then return false end
@@ -72,12 +82,26 @@ end
 
 function Cozy.resolve(key)
     local entry = Cozy.atlas[key]
-    if not entry then return nil, "UNKNOWN_KEY" end
-    local id = Cozy.assetIds[key] or Cozy.assetIds[entry.sheet]
-    if not Cozy.validateAssetId(id, key) and not Cozy.validateAssetId(id, entry.sheet) then
-        return {fallback = Cozy.fallback, key = key, sheet = entry.sheet}
+    if not entry and key ~= "quarto" then return nil, "UNKNOWN_KEY" end
+    local id = Cozy.assetIds[key]
+    if Cozy.validateAssetId(id, key) then return {assetId = id, key = key} end
+    if entry then
+        id = Cozy.assetIds[entry.sheet]
+        if Cozy.validateAssetId(id, entry.sheet) then
+            return {assetId = id, key = key, sheet = entry.sheet, x = entry.x, y = entry.y, rectSize = Cozy.extractSize}
+        end
     end
-    return {assetId = id, key = key, sheet = entry.sheet, x = entry.x, y = entry.y}
+    return {fallback = Cozy.fallback, key = key, sheet = if entry then entry.sheet else key}
+end
+
+function Cozy.catSprite(coat, pose)
+    if coat == "coat.gray" then return "cinza" end
+    if coat == "coat.cream" then return "creme" end
+    -- The three extra illustrations come from the orange cat only.
+    if pose == "sleep" then return "sono" end
+    if pose == "jump" then return "salto" end
+    if pose == "happy" then return "feliz" end
+    return "laranja"
 end
 
 function Cozy.inventory()

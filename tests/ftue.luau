@@ -1,5 +1,8 @@
 local Tutorial = require("../src/client/TutorialController")
 local Localization = require("../src/shared/Localization")
+local Rules = require("../src/shared/Rules")
+local FTUE = require("../src/shared/FTUE")
+local Save = require("../src/server/Save")
 
 local function countCompleted(state)
     local count = 0
@@ -63,6 +66,25 @@ assert(controller:step() == "first_care")
 assert(Localization.get("ftue.ready", "pt-BR") == "Conheça seu gatinho")
 assert(Localization.get("ftue.ready", "en-US") == "Meet your kitten")
 assert(Localization.get("missing.key", "pt-BR") == "missing.key")
+
+local profile = Rules.new()
+assert(FTUE.dismiss(profile.ftue))
+assert(not Rules.apply(profile, "care", 5) and profile.ftue.step == "ready")
+assert(Rules.apply(profile, "care", 1) and profile.ftue.step == "first_care")
+assert(Rules.apply(profile, "care", 6) and profile.ftue.step == "first_care")
+assert(FTUE.reopen(profile.ftue) == "first_care")
+profile.cat.xp = 29
+assert(Rules.apply(profile, "care", 2) and profile.ftue.step == "growth")
+profile.cat.xp = 119
+assert(Rules.apply(profile, "care", 5) and profile.ftue.step == "choose")
+assert(FTUE.dismiss(profile.ftue))
+local reloaded = assert(Save.migrate(profile, Rules))
+assert(reloaded.ftue.dismissed and FTUE.reopen(reloaded.ftue) == "choose")
+local intent = {boomId = reloaded.cat.boomId, generation = 1, optionId = reloaded.cat.boomOptions[1].optionId}
+local coins = reloaded.coins
+assert(Rules.apply(reloaded, "pick", intent, "pick"))
+assert(not Rules.apply(reloaded, "pick", intent, "pick"))
+assert(reloaded.ftue.step == "explore" and reloaded.cat.generation == 2 and reloaded.coins == coins)
 
 print("FTUE skip/reopen, reconnect, validation and localization OK")
 return true

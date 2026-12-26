@@ -2,7 +2,7 @@ local Catalog = {}
 
 -- Trait IDs are semantic and stable.  A visual asset may change without
 -- changing the ID; unknown/retired IDs always resolve to a documented fallback.
-Catalog.catalogVersion = 1
+Catalog.catalogVersion = 2
 Catalog.version = Catalog.catalogVersion
 Catalog.loci = {"coat", "eyes", "tail"}
 Catalog.fallbacks = {
@@ -24,17 +24,17 @@ Catalog.entries = {
     coat = {
         ["coat.orange"] = trait("coat.orange", "cat.coat.orange", {"warm"}),
         ["coat.gray"] = trait("coat.gray", "cat.coat.gray", {"cool"}),
-        ["coat.cream"] = trait("coat.cream", "cat.coat.cream", {"warm"}),
+        ["coat.cream"] = trait("coat.cream", "cat.coat.cream", {"warm"}, "varied_care"),
     },
     eyes = {
         ["eyes.green"] = trait("eyes.green", "cat.eyes.green", {"natural"}),
         ["eyes.blue"] = trait("eyes.blue", "cat.eyes.blue", {"cool"}),
-        ["eyes.amber"] = trait("eyes.amber", "cat.eyes.amber", {"warm"}),
+        ["eyes.amber"] = trait("eyes.amber", "cat.eyes.amber", {"warm"}, "varied_care"),
     },
     tail = {
         ["tail.long"] = trait("tail.long", "cat.tail.long", {"classic"}),
         ["tail.curled"] = trait("tail.curled", "cat.tail.curled", {"curious"}),
-        ["tail.fluffy"] = trait("tail.fluffy", "cat.tail.fluffy", {"soft"}),
+        ["tail.fluffy"] = trait("tail.fluffy", "cat.tail.fluffy", {"soft"}, "varied_care"),
     },
 }
 
@@ -58,12 +58,32 @@ function Catalog.isValidLocus(locus)
     return validLocus(locus)
 end
 
-function Catalog.list(locus)
+function Catalog.list(locus, discovered)
     if not validLocus(locus) then return {} end
     local result = {}
-    for id in pairs(Catalog.entries[locus]) do table.insert(result, id) end
+    for id, entry in pairs(Catalog.entries[locus]) do
+        if discovered == nil or entry.unlockObjectiveId == nil or discovered[id] == true then
+            table.insert(result, id)
+        end
+    end
     table.sort(result)
     return result
+end
+
+Catalog.objective = {id = "varied_care", requiredKinds = 6, minKinds = 4}
+
+function Catalog.requiredKinds(luck, intelligence)
+    local goal = Catalog.objective
+    return math.max(goal.minKinds, goal.requiredKinds - (if luck >= 8 then 1 else 0) - (if intelligence >= 5 then 1 else 0))
+end
+
+function Catalog.recordDiscovery(discovered, kinds, luck, intelligence)
+    if kinds < Catalog.requiredKinds(luck, intelligence) then return end
+    for _, entries in pairs(Catalog.entries) do
+        for id, entry in pairs(entries) do
+            if entry.unlockObjectiveId == Catalog.objective.id then discovered[id] = true end
+        end
+    end
 end
 
 function Catalog.normalize(locus, id)
@@ -73,6 +93,12 @@ function Catalog.normalize(locus, id)
     end
     if type(id) == "string" and Catalog.entries[locus][id] then return id end
     return Catalog.fallbacks[locus]
+end
+
+-- Numeric coat indexes remain part of the room presentation contract.
+function Catalog.legacyIndex(locus, id)
+    if not validLocus(locus) then return nil end
+    return table.find(legacy[locus], Catalog.normalize(locus, id))
 end
 
 function Catalog.isValid(locus, id)

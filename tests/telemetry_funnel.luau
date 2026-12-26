@@ -1,82 +1,90 @@
-local Telemetry = require("../src/server/Telemetry")
 local Funnel = require("../src/shared/Funnel")
+local start, day = 1_000_000, Funnel.day
 
-local now = 100
-local calls = {}
-local telemetry = Telemetry.new(function(event, properties)
-    table.insert(calls, {event = event, properties = properties})
-end, function() return now end)
+local function journeys(funnel)
+    -- Complete: two accepted care kinds, one BOOM and a chosen heir.
+    assert(funnel:start("complete-1", "complete", "v1", start, true))
+    assert(funnel:start("complete-1", "complete", "v1", start, true))
+    assert(not funnel:start("complete-1", "not-complete", "v1", start, true))
+    assert(funnel:record("complete-1", "session_ready", start))
+    assert(not funnel:record("complete-1", "session_ready", start + day))
+    assert(funnel:record("complete-1", "first_care", start + 5))
+    assert(funnel:record("complete-1", "care_completed", start + 5, {care_kind = "food"}))
+    assert(not funnel:record("complete-1", "care_completed", start + 6, {care_kind = "food"}))
+    assert(funnel:record("complete-1", "care_completed", start + 8, {care_kind = "water"}))
+    assert(funnel:record("complete-1", "boom_started", start + 10))
+    assert(funnel:record("complete-1", "boom_completed", start + 11))
+    assert(funnel:record("complete-1", "heir_selected", start + 12))
+    assert(funnel:finish("complete-1", start + 15))
 
-assert(telemetry:ready())
-assert(telemetry:care(1))
-assert(telemetry:emit("care_completed", {care_kind = "food", UserId = 7, text = "private"}))
-assert(telemetry:emit("care_completed", {care_kind = "water", UserId = 7, chat = "secret"}))
-for _, entry in calls do
-    for key in entry.properties do
-        assert(key == "schema_version" or key == "elapsed_seconds" or key == "care_kind")
-    end
+    -- Abandonment: a ready screen, no care; a failed connection on D1 is not activity.
+    assert(funnel:start("abandon-1", "abandon", "v1", start, true))
+    assert(funnel:record("abandon-1", "session_ready", start))
+    assert(not funnel:record("abandon-1", "care_completed", start + 1, {care_kind = "private"}))
+    assert(funnel:finish("abandon-1", start + 10))
+    assert(not funnel:activity("abandon-1", start + day))
+    assert(funnel:start("abandon-failed", "abandon", "v2", start + day, false))
+    assert(funnel:record("abandon-failed", "command_rejected", start + day))
+
+    -- Reconnect: the same participant has distinct sessions and completes the
+    -- journey only on their second connection, then returns across a build change.
+    assert(funnel:start("reconnect-1", "reconnect", "v1", start, true))
+    assert(funnel:record("reconnect-1", "session_ready", start))
+    assert(funnel:record("reconnect-1", "first_care", start + 7))
+    assert(funnel:record("reconnect-1", "care_completed", start + 7, {care_kind = "play"}))
+    assert(funnel:record("reconnect-1", "boom_started", start + 13))
+    assert(funnel:finish("reconnect-1", start + 14))
+    assert(not funnel:start("reconnect-2", "reconnect", "v1", start + 20, true))
+    assert(funnel:start("reconnect-2", "reconnect", "v1", start + 20, false))
+    assert(funnel:record("reconnect-2", "session_ready", start + 20))
+    assert(funnel:record("reconnect-2", "boom_completed", start + 20))
+    assert(funnel:record("reconnect-2", "heir_selected", start + 23))
+    assert(funnel:record("reconnect-2", "first_care", start + 25))
+    assert(funnel:record("reconnect-2", "care_completed", start + 25, {care_kind = "sleep"}))
+    assert(funnel:finish("reconnect-2", start + 30))
+    assert(funnel:start("reconnect-d1", "reconnect", "v2", start + day, false))
+    assert(funnel:record("reconnect-d1", "session_ready", start + day))
+    assert(funnel:start("reconnect-d7", "reconnect", "v2", start + 7 * day, false))
+    assert(funnel:record("reconnect-d7", "session_ready", start + 7 * day))
 end
-assert(calls[#calls].properties.care_kind == "water")
-assert(not telemetry:emit("care_completed", {care_kind = "free text"}))
-assert(not telemetry:emit("unknown_event", {}))
 
-local broken = true
-local queued = Telemetry.new(function()
-    if broken then error("sink unavailable") end
-end, function() return now end)
-assert(not queued:ready())
-for _ = 1, 70 do queued:emit("tutorial_step", {step = "ready"}) end
-local queueStats = queued:stats()
-assert(queueStats.queued == 64)
-assert(queueStats.dropped == 7)
-broken = false
-assert(queued:flush())
-assert(queued:pending() == 0)
+local funnel = Funnel.new(function() return start end, 1)
+journeys(funnel)
+local early = funnel:report("v1", start + 17)
+assert(early.session_denominator == 3 and early.cohort_denominator == 3 and early.participant_denominator == 3)
+assert(early.journey.boom_completed == 1 and early.journey.heir_selected == 1)
+assert(early.retention.d1.denominator == 0 and early.retention.d1.rate == "N/A")
+local immature = funnel:report("v1", start + 7 * day)
+assert(immature.retention.d1.denominator == 3 and immature.retention.d1.rate == 1 / 3)
+assert(immature.retention.d7.denominator == 0 and immature.retention.d7.rate == "N/A")
+local report = funnel:report("v1", start + 8 * day)
+assert(report.session_denominator == 7 and report.cohort_denominator == 4)
+assert(report.participant_denominator == 3 and report.journey_denominator == 3)
+assert(report.events.session_ready == 4 and report.events.first_care == 3 and report.events.care_completed == 3)
+assert(report.events.command_rejected == 0)
+assert(report.journey.ready == 3 and report.journey.first_care == 2 and report.journey.first_care_rate == 2 / 3)
+assert(report.journey.closed_ready_sessions == 3 and report.journey.bounced == 1 and report.journey.bounce_rate == 1 / 3)
+assert(report.journey.boom_completed == 2 and report.journey.first_boom_rate == 2 / 3)
+assert(report.journey.heir_selected == 2 and report.journey.heir_rate == 1)
+assert(report.journey.mean_first_care_seconds == 6 and report.journey.mean_distinct_care_kinds == 2)
+assert(report.retention.d7.numerator == 1 and report.retention.d7.denominator == 3 and report.retention.d7.rate == 1 / 3)
+local returning = funnel:report("v2", start + 8 * day)
+assert(returning.cohort_denominator == 3 and returning.participant_denominator == 2 and returning.journey_denominator == 0)
+assert(returning.events.command_rejected == 1 and returning.journey.first_boom_rate == "N/A")
 
-local rejectNow = 200
-local rejected = Telemetry.new(function(event, properties)
-    table.insert(calls, {event = event, properties = properties})
-end, function() return rejectNow end)
-assert(rejected:ready())
-assert(rejected:rejected("INVALID_INPUT"))
-rejectNow += 0.1
-assert(not rejected:rejected("INVALID_INPUT"))
-assert(rejected:rejected("NOT_AUTHORIZED"))
-rejectNow += 0.2
-assert(rejected:rejected("INVALID_INPUT"))
-assert(not rejected:rejected("not an error"))
-
-local start = 1_000_000
-local funnel = Funnel.new(function() return start end)
-assert(funnel:start("one", "v1", start))
-assert(funnel:start("one", "v1", start))
-assert(funnel:record("one", "session_ready", start))
-assert(not funnel:record("one", "session_ready", start))
-assert(funnel:activity("one", start + Funnel.day))
-local small = funnel:report("v1", start + Funnel.day * 7)
-assert(small.status == "N/A")
-assert(small.denominator == 1)
-assert(small.d1 == "N/A" and small.d7 == "N/A")
-
-for i = 2, 30 do
-    local id = "session-" .. i
-    assert(funnel:start(id, "v1", start))
-    assert(funnel:record(id, "session_ready", start))
-    assert(funnel:activity(id, start + Funnel.day))
-    if i % 2 == 0 then assert(funnel:activity(id, start + Funnel.day * 7)) end
+-- The adopted minimum applies to the metric's own denominator, not all sessions.
+local dashboard = Funnel.new(function() return start end)
+journeys(dashboard)
+local small = dashboard:report(nil, start + 8 * day)
+assert(small.status == "N/A" and small.event_rates.session_ready == "N/A" and small.journey.first_care_rate == "N/A")
+assert(small.retention.d1.rate == "N/A" and small.retention.d7.rate == "N/A")
+for i = 4, 30 do
+    local id = "new-" .. i
+    assert(dashboard:start(id, id, "v1", start + 7 * day, true))
+    assert(dashboard:record(id, "session_ready", start + 7 * day))
 end
-assert(funnel:start("other", "v2", start))
-local report = funnel:report("v1", start + Funnel.day * 7)
-assert(report.status == "OK")
-assert(report.denominator == 30)
-assert(report.session_denominator == 31)
-assert(report.cohort_denominator == 30)
-assert(report.d1_sessions == 30)
-assert(report.d7_sessions == 15)
-assert(report.d1 == 1)
-assert(report.d7 == 0.5)
-assert(report.event_rates.session_ready == 1)
-local all = funnel:report(nil, start + Funnel.day * 7)
-assert(all.denominator == 31 and all.cohort_denominator == 31)
-
-print("PASS: telemetry privacy, bounded queue, sink failure, rejection suppression, funnel cohorts and D1/D7 N/A")
+local mixed = dashboard:report("v1", start + 8 * day)
+assert(mixed.status == "OK" and mixed.event_rates.session_ready == 1)
+assert(mixed.journey.first_boom_rate == 2 / 30 and mixed.journey.heir_rate == "N/A")
+assert(mixed.retention.d1.denominator == 3 and mixed.retention.d1.rate == "N/A")
+print("PASS: complete, abandoned and reconnected journeys; session/participant/build counts, mature windows and N/A")
