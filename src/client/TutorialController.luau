@@ -1,6 +1,7 @@
 -- FTUE presentation state. This module has no Roblox dependencies so it can be
 -- reconciled from a server snapshot and tested without a client runtime.
-local FTUE = require(if script then script.Parent.Parent.Shared.FTUE else "../shared/FTUE")
+local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("Shared") else nil
+local FTUE = require(if shared then shared:WaitForChild("FTUE") else "../shared/FTUE")
 
 local TutorialController = {}
 TutorialController.version = FTUE.version

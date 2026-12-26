@@ -1,7 +1,8 @@
 -- Server-only cosmetic entitlement authority.
 -- Every new grant requires an allowlisted product and a durable write. A
 -- missing marketplace/store dependency therefore fails closed.
-local PremiumCatalog = require(if script then script.Parent.Parent.Shared.PremiumCatalog else "../shared/PremiumCatalog")
+local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("Shared") else nil
+local PremiumCatalog = require(if shared then shared:WaitForChild("PremiumCatalog") else "../shared/PremiumCatalog")
 
 local EntitlementService = {}
 EntitlementService.__index = EntitlementService

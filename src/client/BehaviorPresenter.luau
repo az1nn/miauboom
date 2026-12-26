@@ -1,4 +1,5 @@
-local Personality = require(if script then script.Parent.Parent.Shared.PersonalityCatalog else "../shared/PersonalityCatalog")
+local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("Shared") else nil
+local Personality = require(if shared then shared:WaitForChild("PersonalityCatalog") else "../shared/PersonalityCatalog")
 
 local Presenter = {}
 

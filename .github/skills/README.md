@@ -3,6 +3,7 @@
 | Entrada | Responsabilidade |
 | --- | --- |
 | [Siga](siga/SKILL.md) | Retomar o projeto |
+| [Evidence](evidence/SKILL.md) | Coletar e validar gates externos de release |
 | [SKR](../../skills/skr/SKILL.md) | Auditar uma skill com decisões rastreáveis |
 | [ORCHESTRATOR](../../skills/roblox/orchestrator/SKILL.md) | Roteamento interno do SIGA |
 | [DESIGN](../../skills/roblox/design/SKILL.md) | Cuidados, progressão e economia |

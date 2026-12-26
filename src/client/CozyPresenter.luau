@@ -1,5 +1,5 @@
-local shared = if script then script.Parent.Parent.Shared else nil
-local Catalog = require(if shared then shared.CozyCatalog else "../shared/CozyCatalog")
+local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("Shared") else nil
+local Catalog = require(if shared then shared:WaitForChild("CozyCatalog") else "../shared/CozyCatalog")
 
 local Presenter = {}
 Presenter.__index = Presenter

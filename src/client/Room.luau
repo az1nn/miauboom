@@ -1,5 +1,6 @@
 -- Diorama local. O servidor é responsável por todo o progresso.
-local Growth = require(script.Parent.Parent.Shared.GrowthConfig)
+local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("Shared") else nil
+local Growth = require(if shared then shared:WaitForChild("GrowthConfig") else "../shared/GrowthConfig")
 local V = Vector3.new
 local F = CFrame.new
 local A = CFrame.Angles

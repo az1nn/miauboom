@@ -1,6 +1,7 @@
 -- Roblox-free command boundary. Main.server.luau adapts RemoteEvent/Players to this service.
-local Protocol = require(if script then script.Parent.Parent.Shared.Protocol else "../shared/Protocol")
-local Transport = require(if script then script.Parent.Parent.Shared.Transport else "../shared/Transport")
+local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("Shared") else nil
+local Protocol = require(if shared then shared:WaitForChild("Protocol") else "../shared/Protocol")
+local Transport = require(if shared then shared:WaitForChild("Transport") else "../shared/Transport")
 
 local CommandService = {}
 CommandService.__index = CommandService

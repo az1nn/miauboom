@@ -1,5 +1,6 @@
 -- Roblox-free visit state machine. Main.server.luau may adapt player/session objects to this API.
-local VisitPolicy = require(if script then script.Parent.Parent.Shared.VisitPolicy else "../shared/VisitPolicy")
+local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("Shared") else nil
+local VisitPolicy = require(if shared then shared:WaitForChild("VisitPolicy") else "../shared/VisitPolicy")
 
 local VisitService = {}
 VisitService.__index = VisitService
