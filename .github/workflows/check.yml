@@ -29,10 +29,12 @@ jobs:
           echo "$PWD" >> "$GITHUB_PATH"
       - name: Compile, test and build
         run: |
+          python3 tools/check_specs.py
           python3 tools/test_publish.py
           luau-compile --null src/*/*.luau
           luau tests/progress.luau
           luau tests/save.luau
+          luau tests/care.luau
           rojo build -o MiauBoom.rbxlx
       - uses: actions/upload-artifact@v4
         with:
