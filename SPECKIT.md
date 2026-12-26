@@ -4,8 +4,8 @@
 Backlog v0.2 integrado ao repositório com scripts Bash e modelos do GitHub Spec Kit. O contexto v0.1 é histórico. Verifique código, testes e CI antes de registrar progresso.
 
 ## Inventário
-- 12 specs independentes, cada uma com spec.md, plan.md, tasks.md, data-model.md, contracts/README.md, verification.md e handoff.md.
-- 90 requisitos funcionais explicitados, 84 critérios de aceitação e 120 tarefas iniciais.
+- 13 specs independentes, cada uma com spec.md, plan.md, tasks.md, data-model.md, contracts/README.md, verification.md e handoff.md.
+- 100 requisitos funcionais explicitados, 94 critérios de aceitação e 132 tarefas iniciais.
 - Roadmap, manifesto JSON, arquitetura, matriz de rastreabilidade, registro de schema, template ADR, baseline e fontes de benchmark.
 
 | Spec | Marco | Escopo | Dependência | FR | AC |
@@ -16,12 +16,16 @@ Backlog v0.2 integrado ao repositório com scripts Bash e modelos do GitHub Spec
 | [MB-004](specs/004-personalidades/spec.md) | M1 | Personalidades e comportamento | MB-003 | 7 | 6 |
 | [MB-005](specs/005-crescimento-boom/spec.md) | M1 | Fases de crescimento e espetáculo BOOM | MB-003, MB-004 | 8 | 7 |
 | [MB-006](specs/006-onboarding-acessibilidade/spec.md) | M1 | Primeira sessão, acessibilidade e descoberta | MB-002, MB-003, MB-005 | 7 | 6 |
+| [MB-013](specs/013-visual-cozy-v1/spec.md) | M1 (P0 visual) | Evolução visual Cozy V1, assets reais no Roblox | MB-001 | 10 | 10 |
 | [MB-007](specs/007-atributos-habilidades/spec.md) | M2 | Atributos e habilidades significativas | MB-005, MB-004 | 7 | 7 |
 | [MB-008](specs/008-genetica-linhagens/spec.md) | M2 | Genética, herança, álbum e linhagens | MB-005, MB-007 | 8 | 8 |
 | [MB-009](specs/009-casa-inventario/spec.md) | M3 | Casa, mobília e inventário permanente | MB-003, MB-005, MB-008 | 8 | 7 |
 | [MB-010](specs/010-vizinhanca-multiplayer/spec.md) | M4 | Vizinhança e convivência segura | MB-009, MB-008, MB-002 | 8 | 8 |
 | [MB-011](specs/011-monetizacao-cosmetica/spec.md) | M5 | Monetização cosmética justa | MB-009, MB-002, MB-001 | 8 | 7 |
-| [MB-012](specs/012-release-aquisicao/spec.md) | M5 | Release, performance e aquisição ética | MB-006, MB-008, MB-009, MB-010, MB-011 | 8 | 8 |
+| [MB-012](specs/012-release-aquisicao/spec.md) | M5 | Release, performance e aquisição ética | MB-006, MB-008, MB-009, MB-010, MB-011, MB-013 | 8 | 8 |
+
+## Incremento visual prioritário (26/12/2026)
+MB-013 integra o pacote original Cozy V1 ao runtime, em paralelo lógico com M1, coordenando claims de Hud/Room. Não confundir os PNGs preservados e a adaptação 3D já publicada com imagens realmente carregadas no Roblox. A homologação pendente não impede desenvolvimento seguro; MB-012 exige evidência visual para release, salvo decisão explícita sobre subset.
 
 ## Como usar em SDD
 1. Confira o estado da branch, PRs e dependências antes de trabalhar.
