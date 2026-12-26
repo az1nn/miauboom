@@ -2,6 +2,9 @@ local Players = game:GetService("Players")
 local storage = game:GetService("ReplicatedStorage")
 local text = game:GetService("TextService")
 local R = require(storage.Shared.Rules)
+local Transport = require(storage.Shared.Transport)
+local Inventory = require(storage.Shared.Inventory)
+local Telemetry = require(script.Parent.Telemetry)
 local remote = Instance.new("RemoteEvent")
 remote.Name = "CatAction"
 local sessions = {}
@@ -26,19 +29,24 @@ local function save(pl, s)
     s.writing = true
     local token = http:GenerateGUID(false)
     local snapshot = http:JSONDecode(http:JSONEncode(s.profile))
+    local result = "unavailable"
     for attempt = 1, 3 do
         local ok, accepted = pcall(Save.write, s, token, snapshot)
         if ok and accepted then
+            result = "ok"
+            s.telemetry:saveResult(result)
             s.writing = false
             return
         end
         if ok then
+            result = "conflict"
             break
         end
         if attempt < 3 then
             task.wait(attempt)
         end
     end
+    s.telemetry:saveResult(result)
     s.failed = true
     s.writing = false
     warn("Falha ou conflito de gravação", pl.UserId)
@@ -50,7 +58,8 @@ local function join(pl)
     if sessions[pl] then
         return
     end
-    local s = { last = -1, rename = -10 }
+    local s = { last = -1, rename = -10, requests = {} }
+    s.telemetry = Telemetry.new(function() end, os.clock)
     sessions[pl] = s
     if store then
         local ok, record = pcall(Save.open, store, tostring(pl.UserId), R.new)
@@ -64,8 +73,12 @@ local function join(pl)
         for k, v in record do
             s[k] = v
         end
+        R.migrate(s.profile)
     else
         s.profile = R.new()
+    end
+    if s.telemetry then
+        s.telemetry:ready()
     end
     if s.waiting then
         send(pl, s, "Cuide do gato até a casa explodir!")
@@ -97,6 +110,15 @@ end)
 remote.OnServerEvent:Connect(function(pl, action, i, generation)
     local s = sessions[pl]
     if not s then
+        return
+    end
+    local command, requestId = Transport.parse(action, i, generation)
+    if not command then
+        if s.telemetry then s.telemetry:rejected(requestId) end
+        return
+    end
+    action, i, generation = command.action, command.input, command.generation
+    if requestId and Transport.seen(s, requestId) then
         return
     end
     if not s.profile then
@@ -149,10 +171,29 @@ remote.OnServerEvent:Connect(function(pl, action, i, generation)
         c.name = name
         return send(pl, s, "Nome atualizado!")
     end
-    local ok, msg = R.apply(p, action, i)
+    local ok, msg
+    if action == "place" then
+        if type(i) ~= "table" then
+            ok, msg = false, "INVALID_INPUT"
+        else
+            ok, msg = Inventory.place(p, i.slot, i.itemId)
+        end
+    else
+        ok, msg = R.apply(p, action, i)
+    end
     if ok then
+        if action == "care" then
+            s.telemetry:care(i)
+            if type(msg) == "string" and msg:find("BOOM", 1, true) then
+                s.telemetry:boom("boom_started")
+            end
+        elseif action == "pick" then
+            s.telemetry:heir()
+            s.telemetry:boom("boom_completed")
+        end
         send(pl, s, msg, action, i)
     else
+        s.telemetry:rejected(if msg == "Ação inválida." then "INVALID_INPUT" else "NOT_ELIGIBLE")
         send(pl, s, msg)
     end
     return

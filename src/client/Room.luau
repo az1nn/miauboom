@@ -1,4 +1,5 @@
 -- Diorama local. O servidor é responsável por todo o progresso.
+local Growth = require(script.Parent.Parent.Shared.GrowthConfig)
 local V = Vector3.new
 local F = CFrame.new
 local A = CFrame.Angles
@@ -189,7 +190,8 @@ return function(view, goal)
         if explosion then
             return
         end
-        scale = 1.24 + c.xp / goal * 1.41
+        local _, _, configuredScale = Growth.stage(c.xp)
+        scale = configuredScale
         pet:ScaleTo(scale)
         pee.Transparency = if c.pee then 0 else 1
         poop.Transparency = if c.poop then 0 else 1
@@ -202,7 +204,9 @@ return function(view, goal)
             heart:Destroy()
             pee:Destroy()
             poop:Destroy()
-            explosion = { left = c.coat % 3 + 1, right = (c.coat + 1) % 3 + 1 }
+            local left = c.boomOptions and c.boomOptions[1] and c.boomOptions[1].coat or c.coat % 3 + 1
+            local right = c.boomOptions and c.boomOptions[2] and c.boomOptions[2].coat or (c.coat + 1) % 3 + 1
+            explosion = { left = left, right = right }
             for j, part in house:GetChildren() do
                 table.insert(
                     explosion,

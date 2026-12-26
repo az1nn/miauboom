@@ -37,6 +37,7 @@ jobs:
           luau tests/save.luau
           luau tests/care.luau
           luau tests/telemetry.luau
+          luau tests/specs.luau
           rojo build -o MiauBoom.rbxlx
       - uses: actions/upload-artifact@v4
         with:

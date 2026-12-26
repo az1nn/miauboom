@@ -26,6 +26,7 @@ game:GetService("ReplicatedFirst"):RemoveDefaultLoadingScreen()
 local Care = require(script.Parent:WaitForChild("Care"))
 local storage = game:GetService("ReplicatedStorage")
 local R = require(storage:WaitForChild("Shared"):WaitForChild("Rules"))
+local CozyCatalog = require(storage:WaitForChild("Shared"):WaitForChild("CozyCatalog"))
 local event = storage:WaitForChild("CatAction")
 local gui = Instance.new("ScreenGui")
 gui.Name = "MiauBoom"
@@ -122,9 +123,17 @@ local page = box("Frame", controls, 0, 90, 360, 230)
 local tabs = {}
 local current = 1
 local profile
+local requestSequence = 0
 local function act(a, i)
     if profile then
-        event:FireServer(a, i, profile.cat.generation)
+        requestSequence += 1
+        event:FireServer({
+            protocolVersion = 1,
+            requestId = tostring(requestSequence),
+            action = a,
+            input = i,
+            generation = profile.cat.generation,
+        })
     end
 end
 local function button(x, y, w, h, label, bg, callback)
@@ -133,6 +142,7 @@ local function button(x, y, w, h, label, bg, callback)
     return b
 end
 local actionColors = { "FFD5BC", "C7E7FA", "FFB78A", "E4D9FA", gold, mint }
+local actionIcons = { "comida", "agua", "brincar", "dormir", "xixi", "coco" }
 local careButtons = {}
 local function care(i)
     if current ~= 1 or not profile or profile.cat.phase ~= "care" then return end
@@ -189,6 +199,16 @@ local function render()
             careButtons[i] = button(6 + (i - 1) % 2 * 177, math.floor((i - 1) / 2) * 54, 171, 48, "", mint, function()
                 care(i)
             end)
+            local visual = CozyCatalog.resolve(actionIcons[i])
+            if visual and visual.assetId then
+                local icon = Instance.new("ImageLabel")
+                icon.Name = "CozyIcon"
+                icon.BackgroundTransparency = 1
+                icon.Size = UDim2.fromOffset(30, 30)
+                icon.Position = UDim2.fromOffset(8, 8)
+                icon.Image = "rbxassetid://" .. visual.assetId
+                icon.Parent = careButtons[i]
+            end
             if i <= 4 then
                 local b = careButtons[i]
                 b.TextSize = 14
