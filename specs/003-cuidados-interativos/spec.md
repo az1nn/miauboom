@@ -8,7 +8,7 @@
 Fazer o cuidado ser agradável por si só, substituindo cliques repetitivos por interações curtas, intuitivas e sem pressão.
 
 ## Escopo
-- Comida, água, brincadeira, descanso, limpeza xixi/cocô e carinho; ações por objetos/gestos com fallback toque; feedback visual e sonoro opcional.
+- Comida, água, brincadeira, descanso, limpeza xixi/cocô quando relevante e carinho; ações nos objetos/imagens da cena e no gato, com toque ou foco/ativação equivalente no mesmo alvo. Feedback visual/textual e som opcional.
 - Balanceamento de decaimento, intervalos, necessidades, variedade e recompensa; sem punição de ausência.
 
 ## Fora de escopo
@@ -27,7 +27,7 @@ Como jogador com teclado ou limitações motoras, quero alternativa equivalente 
 
 ## Requisitos funcionais e invariantes
 - **MB-003-FR01:** Manter seis ações legadas e incluir carinho como interação positiva; definir se carinho dá XP em playtest, default sem XP repetível para evitar farm.
-- **MB-003-FR02:** Mapear objetos para comando validado; gesto é apresentação, a confirmação do servidor determina recompensa.
+- **MB-003-FR02:** Mapear objetos/imagens e gato interativos para comando validado; gesto, toque e foco do mesmo alvo convergem para uma intenção, e a confirmação do servidor determina recompensa.
 - **MB-003-FR03:** Reconfigurar decaimento em tabela única; hipótese inicial: tick 5s com perda 1–2 pontos/necessidade (versus 8 inicial); apenas sessão ativa care; limite 0..100 e nenhum cálculo offline. Ajustar após teste.
 - **MB-003-FR04:** Alimentar e beber quando elegível; sujeiras pendentes precisam ser limpas, mas não bloquear toda a experiência. Propor intervalo mínimo por ação e tempo para surgimento da sujeira; validar parâmetros para evitar repetição.
 - **MB-003-FR05:** Todas as ações inválidas são sem recompensa e têm feedback claro; evitar enviar repetidamente comandos cinza/desabilitados. Input acessível deve funcionar com um toque.
@@ -45,7 +45,7 @@ Como jogador com teclado ou limitações motoras, quero alternativa equivalente 
 ## Critérios de aceitação (normativos)
 | ID | Cenário e resultado esperado | Estado inicial |
 |---|---|---|
-| MB-003-AC1 | Tocar pote e usar alternativa acessível executam o mesmo cuidado e geram a mesma recompensa exatamente uma vez. | Pendente |
+| MB-003-AC1 | Tocar o pote ou ativar seu alvo por foco executa o mesmo cuidado e gera a mesma recompensa exatamente uma vez. | Pendente |
 | MB-003-AC2 | Ação inválida/saturada ou duplicada não rende XP/moeda; GUI evita repetição e explica motivo. | Pendente |
 | MB-003-AC3 | Configuração com tick correto mantém necessidades em 0..100, e uma saída de 24h não reduz necessidades. | Pendente |
 | MB-003-AC4 | Sem água/comida ou com sujeira, há pistas amigáveis e pelo menos outra ação disponível; nenhum game over. | Pendente |
@@ -65,7 +65,7 @@ Como jogador com teclado ou limitações motoras, quero alternativa equivalente 
 Os requisitos são candidatos; itens explicitamente marcados como hipótese, ADR ou proposta precisam ser ratificados e validados antes de implementação definitiva. Ao identificar incompatibilidade com a baseline, registrar decisão e bloquear dependentes, não reinterpretar silenciosamente.
 
 ## Integração visual transversal
-[MB-013](../013-visual-cozy-v1/spec.md): A apresentação usa os ícones e hotspots do pacote; gestos e botão mantêm a mesma intenção e confirmação de servidor. Coordenar claims, sem bloquear implementação segura por homologação externa.
+[MB-013](../013-visual-cozy-v1/spec.md) fornece ícones e fallback; [MB-014](../014-cena-interativa/spec.md) incorpora os alvos aos objetos/imagens do quarto e ao gato, sem lista, ficha ou botões de cuidado paralelos. Coordenar claims sem bloquear implementação segura por homologação externa.
 
 ## Artefatos
 [Plano](plan.md) · [Tarefas](tasks.md) · [Modelo de dados](data-model.md) · [Contratos](contracts/README.md) · [Testes e homologação](verification.md)

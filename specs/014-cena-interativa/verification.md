@@ -1,0 +1,16 @@
+# Verificação — MB-014
+
+| Critério | Oráculo local (executar e registrar separadamente) | Oráculo externo, quando aplicável | Estado |
+|---|---|---|---|
+| MB-014-AC1 | `tests/care.luau` para dimensão, aspecto, elegibilidade, contagem e separação dos alvos nos dois mapas. | Studio/Android: enquadramento proporcional, rotação e área segura; conferir alvos/limpeza/carinho e ausência de ficha, abas, clones e badges no cliente. | NOT_RUN |
+| MB-014-AC2 | `tests/care.luau` para tamanho dos alvos; `tests/client_session.luau` para os estados que orientam feedback. | Usar toque/mouse/teclado, foco e dicas em ambos os modos; abrir teclado nativo de nome em mobile; conferir texto, som e movimento desligados. | NOT_RUN |
+| MB-014-AC3 | `tests/client_session.luau` e `tests/session_commands.luau` para pendência/autorização e efeitos de comandos; revisão das condições das flags existentes. | Abrir, navegar e fechar todos os contextos, inclusive modos com gates desligados, e tentar ativar os alvos subjacentes; não pode haver envio. | NOT_RUN |
+| MB-014-AC4 | `tests/client_session.luau`, `tests/session_commands.luau` e `tests/boom.luau` para envelope, opções persistidas e escolha única. | Exercitar BOOM normal/reduzido, dois filhotes e suas diferenças antes de confirmar; clicar A, depois B sem enviar, confirmar B no mesmo alvo e repetir com foco/teclado e reconexão. | NOT_RUN |
+| MB-014-AC5 | `tests/client_session.luau` para pending/stale/timeout/sync; `tests/session_commands.luau` e `tests/boom.luau` para aceitação, rejeições, persistência e replay. | Em Studio, observar rejeição/latência e contagem de comandos por gesto, sem recompensas espontâneas nem confirmação durante a prévia. | NOT_RUN |
+| MB-014-AC6 | `tests/cozy.luau` para catálogo/resolução/fallback; `tests/care.luau` para layout e regra preservada. | Em Studio/cliente Roblox, testar asset autorizado carregado e modo sem asset/timeout; fazer cuidado e completar escolha em 3D sem duplicar alvos. | NOT_RUN |
+| MB-014-AC7 | `tests/cozy.luau` e o inventário de arte em `tools/verify.py`; build Rojo sem IDs novos. | — (qualquer importação adicional deve seguir MB-013; carregamento real está em AC6). | NOT_RUN |
+| MB-014-AC8 | Revisar a remoção de entradas, fontes, scripts e dependências exclusivos do Playground; `python3 tools/verify.py` compila, testa e constrói por Rojo sem preview web. | — (a validação interativa usa exclusivamente Studio/Roblox, sem fazer parte do build offline). | NOT_RUN |
+
+Executar os testes focados com `luau tests/<nome>.luau`; `python3 tools/verify.py` é o gate de integração local. Os oráculos locais cobrem cálculo, catálogo, regras e sessão; **não** provam a interface renderizada, isolamento de foco real ou carregamento de imagens no cliente.
+
+Quando disponível, sincronizar por Rojo no Studio e exercitar o cliente Roblox e Android reais. Registrar SHA/digest do build, dispositivo, orientação, resolução, modalidade de entrada, contexto/flag/renderer e evidência por AC. Sem ambiente ou IDs autorizados, a parte externa fica `BLOCKED` (`PENDING_EXTERNAL` no desenvolvimento), não impede integração local segura e não recebe `PASS`. MB-012 consolida evidências exigidas para promoção/publicação; captura do Playground ou ponte Rojo funcional não substitui execução do cenário.

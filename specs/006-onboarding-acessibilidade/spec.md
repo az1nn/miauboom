@@ -8,8 +8,8 @@
 Ensinar sem tutorial longo, comunicar o diferencial do BOOM e tornar o jogo compreensível em celular.
 
 ## Escopo
-- FTUE contextual com primeiro cuidado, uso de objetos, crescimento, BOOM, seleção e objetivos opcionais; HUD responsiva, localização pt-BR/en quando viável.
-- Marcadores objetivos, atalhos, ícones + texto, contraste, motion reduzido, ausência de punição por pular tutorial.
+- FTUE contextual com primeiro cuidado, uso de objetos, crescimento, BOOM, seleção e objetivos opcionais; cena responsiva, localização pt-BR/en quando viável.
+- Pistas e texto breve em contexto, ícones e contraste, foco nos alvos da cena, movimento reduzido e ausência de punição por pular tutorial; sem lista/atalhos de cuidado permanentes.
 
 ## Fora de escopo
 - Diálogos longos, forçar convites/notificações, publicidade ou compras na primeira sessão.
@@ -27,10 +27,10 @@ Como jogador que retorna, quero continuar onde parei sem repetir tutorial obriga
 
 ## Requisitos funcionais e invariantes
 - **MB-006-FR01:** Sequência sugerida: perfil pronto -> toque de cuidado -> reação -> etapa de crescimento -> BOOM -> escolha -> convite opcional a explorar álbum/casa quando lançados.
-- **MB-006-FR02:** Primeira ação em menos de 60 segundos é hipótese de UX; não usar relógio punitivo. Tutorial é pulável e reabrível.
+- **MB-006-FR02:** Primeira ação em menos de 60 segundos é hipótese de UX; não usar relógio punitivo. Tutorial é pulável e reabrível no contexto de acessibilidade/tutorial, sem ficha permanente.
 - **MB-006-FR03:** Ações concluem etapas somente após sucesso do servidor; persistir progresso mínimo e versão FTUE; reconexão retoma a etapa adequada, sem duplicar recompensa.
 - **MB-006-FR04:** Não bloquear cuidado livre; não solicitar compra, chat, permissão ou convite para concluir tutorial.
-- **MB-006-FR05:** HUD: nomes e símbolos consistentes, texto legível em menor viewport apoiado, toque alvo confortável (proposta 44px lógicos ou equivalente validado), sem sobreposição e rolagem controlada.
+- **MB-006-FR05:** Cena responsiva: rótulos contextuais e símbolos consistentes, texto legível no menor viewport apoiado, toque/foco confortáveis nos alvos (proposta 44px lógicos ou equivalente validado), sem sobreposição dos alvos; rolagem controlada nos contextos secundários.
 - **MB-006-FR06:** Suportar retrato/paisagem, mouse/toque e teclado quando aplicável; não depender de cor/áudio e oferecer alternativas de movimento.
 - **MB-006-FR07:** Promessa de ícone/thumbnail deve corresponder ao jogo publicado: gatinho crescendo e BOOM, sem conteúdo indisponível.
 
@@ -47,7 +47,7 @@ Como jogador que retorna, quero continuar onde parei sem repetir tutorial obriga
 | MB-006-AC1 | Jogador novo completa primeiro cuidado sem navegar a loja/atributos; playtest observa tempo e instrução necessária. | Pendente |
 | MB-006-AC2 | Pular e reabrir tutorial não perde progresso nem bloqueia comandos. | Pendente |
 | MB-006-AC3 | Reconexão durante choose/FTUE exibe dica correta; sem segunda recompensa. | Pendente |
-| MB-006-AC4 | Todos controles essenciais acessíveis em retrato/paisagem, inclusive teclado de renomear, com contraste, rótulos e toque alternativo. | Pendente |
+| MB-006-AC4 | Alvos essenciais da cena e contextos acessíveis em retrato/paisagem, inclusive teclado de renomear, com contraste, rótulos, toque e foco/ativação. | Pendente |
 | MB-006-AC5 | Motion/som desligados preservam feedback necessário e resultados do domínio. | Pendente |
 | MB-006-AC6 | Funil corresponde à sequência real e nenhum passo exige Robux, convite ou chat. | Pendente |
 
@@ -62,7 +62,7 @@ Como jogador que retorna, quero continuar onde parei sem repetir tutorial obriga
 Os requisitos são candidatos; itens explicitamente marcados como hipótese, ADR ou proposta precisam ser ratificados e validados antes de implementação definitiva. Ao identificar incompatibilidade com a baseline, registrar decisão e bloquear dependentes, não reinterpretar silenciosamente.
 
 ## Integração visual transversal
-[MB-013](../013-visual-cozy-v1/spec.md): Aplicar paleta, safe area, controles de cuidado ilustrados e fallback Cozy no layout mobile acessível. Coordenar claims, sem bloquear implementação segura por homologação externa.
+Aplicar paleta, safe area e fallback Cozy de [MB-013](../013-visual-cozy-v1/spec.md) aos alvos de [MB-014](../014-cena-interativa/spec.md). Tutorial e preferências são contextuais; não duplicar ações em fichas, listas ou abas permanentes. Coordenar claims, sem bloquear implementação segura por homologação externa.
 
 ## Artefatos
 [Plano](plan.md) · [Tarefas](tasks.md) · [Modelo de dados](data-model.md) · [Contratos](contracts/README.md) · [Testes e homologação](verification.md)

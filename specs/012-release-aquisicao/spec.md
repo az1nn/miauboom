@@ -1,6 +1,6 @@
 # MB-012 — Release, performance e aquisição ética
 **Status:** PROPOSTA SDD · não implementado nem homologado  
-**Marco:** M5 · **Dependências:** MB-006, MB-008, MB-009, MB-010, MB-011, MB-013  
+**Marco:** M5 · **Dependências:** MB-006, MB-008, MB-009, MB-010, MB-011, MB-013, MB-014  
 **Baseline:** Miau Boom Roblox v0.1, contexto consolidado em 25/12/2026.  
 **Fonte de verdade:** código + testes + evidências atuais, não esta proposta isoladamente.
 
@@ -66,7 +66,7 @@ Como engenheiro, quero monitorar qualidade e reverter regressões sem perder sav
 Os requisitos são candidatos; itens explicitamente marcados como hipótese, ADR ou proposta precisam ser ratificados e validados antes de implementação definitiva. Ao identificar incompatibilidade com a baseline, registrar decisão e bloquear dependentes, não reinterpretar silenciosamente.
 
 ## Integração visual
-[MB-013](../013-visual-cozy-v1/spec.md): verificar evidências de imagens reais do pacote no cliente, fallback, Android e performance antes de promover; não anunciar sprites ausentes. Qualquer subset que adie esta dependência exige decisão explícita.
+Verificar as imagens reais do pacote, fallback, Android e performance de [MB-013](../013-visual-cozy-v1/spec.md), e a jornada de cuidado/escolha na cena, acessibilidade e sobreposições de [MB-014](../014-cena-interativa/spec.md) em Studio/cliente Roblox e mobile antes de promover. Build offline não valida a interface real; não anunciar sprites ausentes. Qualquer subset que adie evidência dessas dependências exige decisão explícita.
 
 ## Artefatos
 [Plano](plan.md) · [Tarefas](tasks.md) · [Modelo de dados](data-model.md) · [Contratos](contracts/README.md) · [Testes e homologação](verification.md)

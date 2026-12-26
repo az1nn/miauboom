@@ -7,7 +7,7 @@ Cada tarefa deixa diff, teste ou evidência. Dependência de homologação não 
 - [ ] **MB-013-T04** [P0 ARCH] Preparar importação autorizada dos PNGs/atlas, rastrear moderação, direitos e associação ao universo DEV; sem gastos, segredos ou publicação não autorizados. Registrar bloqueios; continuar T05–T09 com fallback. (AC2)
 - [ ] **MB-013-T05** [P0 SCENE] Integrar quarto.png ao renderer de cuidados, ajustar câmera/camadas, safe area, hotspots e remover exposição do mundo padrão. (AC3/8)
 - [ ] **MB-013-T06** [P0 ART/SCENE] Integrar três variantes e poses compatíveis, mantendo escala/ancoragem, transparência e identidade do gato. (AC4/7)
-- [ ] **MB-013-T07** [P0 SCENE] Aplicar ícones reais e tema do pacote ao HUD, rótulos e estados; garantir foco, toque único, carinho e alternativa aos hotspots. (AC5/6/8)
+- [ ] **MB-013-T07** [P0 SCENE] Aplicar ícones reais, rótulos e estados aos alvos da cena, com foco/toque nos mesmos alvos e carinho pelo gato; sem painel duplicado. (AC5/6/8)
 - [ ] **MB-013-T08** [P0 SCENE/ARCH] Ligar feedback à confirmação autoritativa, dedup de toque e transições de crescimento/BOOM/pick; manter comportamento offline e motion reduzido. (AC6/7)
 - [ ] **MB-013-T09** [P1 ARCH] Implementar preload limitado, detecção de falha e fallback/coleta diagnóstica; medir e otimizar alocação, memória e troca de cena; regressões automatizadas. (AC9/10)
 - [ ] **MB-013-T10** [P1 INSPECTOR] Executar compile, testes de domínio e catálogo, build Rojo, revisão de diff e testes de integração disponíveis; anexar resultados por SHA. (AC1/6/9)

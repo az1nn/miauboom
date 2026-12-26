@@ -3,7 +3,7 @@
 ## Matriz de aceitação
 | ID | Teste e oráculo | Ambiente | Resultado |
 |---|---|---|---|
-| MB-003-AC1 | Tocar pote e usar alternativa acessível executam o mesmo cuidado e geram a mesma recompensa exatamente uma vez. | Studio mobile + domínio | Pendente |
+| MB-003-AC1 | Tocar o pote ou ativar seu alvo por foco executa o mesmo cuidado e gera a mesma recompensa exatamente uma vez. | Studio mobile + domínio | Pendente |
 | MB-003-AC2 | Ação inválida/saturada ou duplicada não rende XP/moeda; GUI evita repetição e explica motivo. | Unidade + integração remotes/HUD | Pendente |
 | MB-003-AC3 | Configuração com tick correto mantém necessidades em 0..100, e uma saída de 24h não reduz necessidades. | Unidade clock injetado + rejoin real | Pendente |
 | MB-003-AC4 | Sem água/comida ou com sujeira, há pistas amigáveis e pelo menos outra ação disponível; nenhum game over. | Studio/playtest | Pendente |

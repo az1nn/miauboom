@@ -16,7 +16,7 @@ Cada tarefa deve deixar evidência (diff, teste, ADR ou relatório) e ser pequen
   Depende de: MB-005-T04.
 - [ ] **MB-005-T06** [IMPLEMENTAÇÃO] Criar animações estágios/BOOM e máscara de redução de movimento.  
   Depende de: MB-005-T05.
-- [ ] **MB-005-T07** [IMPLEMENTAÇÃO] Integrar revelação, resume e desempenho mobile.  
+- [ ] **MB-005-T07** [IMPLEMENTAÇÃO] Integrar revelação e seleção dos filhotes na cena, retomada e desempenho mobile.  
   Depende de: MB-005-T06.
 - [ ] **MB-005-T08** [IMPLEMENTAÇÃO] Calibrar curva e executar regressão de pelo menos 50 gerações.  
   Depende de: MB-005-T07.

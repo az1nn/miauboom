@@ -6,7 +6,7 @@
 | MB-005-AC1 | XP 29→30, 59→60, 89→90, 119→120 e cruzamentos múltiplos geram fases corretas sem exceder maxXp. | Unidade de fronteiras | Pendente |
 | MB-005-AC2 | Ao atingir limite, uma única transição choose ocorre e alternativas são estáveis após reconexão. | Save/integração real | Pendente |
 | MB-005-AC3 | Replay/conflito entre clientes não concede segunda herança nem duplica moedas; decisão consistente após save. | Servidor 2 clientes + DataStore real | Pendente |
-| MB-005-AC4 | BOOM muda visual, revela opções e permite pular/reduzir motion com mesma recompensa. | Studio/mobile motion reduzido | Pendente |
+| MB-005-AC4 | BOOM muda visual, revela dois filhotes selecionáveis em cena com diferenças legíveis antes de confirmar e permite pular/reduzir o movimento com a mesma recompensa. | Studio/mobile motion reduzido | Pendente |
 | MB-005-AC5 | Cat scale usa config única e cabe no diorama em retrato/paisagem; sem dano a avatars ou perda de decoração. | Studio/mobile e regressão de domínio | Pendente |
 | MB-005-AC6 | Gato existente em choose v1 migra sem alteração de opções; legado preservado. | Fixture de migração v1 + persistência | Pendente |
 | MB-005-AC7 | Playtest mede duração até BOOM e registra ajuste com base em experiência, não tempo de retenção forçado. | Playtest real com métricas | Pendente |

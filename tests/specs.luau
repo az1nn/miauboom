@@ -48,7 +48,7 @@ assert(not Family.choose(family, boom, boom.options[2].optionId))
 local projection = Visit.projection(profile)
 assert(projection and projection.coins == nil and projection.stats == nil)
 assert(not Visit.canVisit(1, 2, "friends"))
-assert(#Cozy.inventory() == 15 and Cozy.resolve("comida").fallback == "3d")
+assert(#Cozy.inventory() == 15 and Cozy.resolve("comida").assetId ~= nil)
 
 local p = R.new()
 p.cat.xp = 119

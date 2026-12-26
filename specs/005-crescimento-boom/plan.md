@@ -17,7 +17,7 @@ Usar o desenho existente Rules → Main.server/Save → HUD/Room. Extrair módul
 1. Extrair config de crescimento; testes de limiar/migração.
 2. Implementar boomId, snapshot e escolha idempotente persistente, testar conflitos.
 3. Criar animações estágios/BOOM e máscara de redução de movimento.
-4. Integrar revelação, resume e desempenho mobile.
+4. Integrar dois filhotes 3D acionáveis na cena, prévia/confirmar no mesmo alvo, retomada e desempenho mobile, conforme MB-014.
 5. Calibrar curva e executar regressão de pelo menos 50 gerações.
 
 ### Estratégia de integração

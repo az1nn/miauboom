@@ -8,6 +8,7 @@ local Rules = require(shared.Rules)
 local Inventory = require(shared.Inventory)
 local CareConfig = require(shared.CareConfig)
 local FeatureFlags = require(shared.FeatureFlags)
+local RuntimeFeatures = require(shared.RuntimeFeatures)
 local Save = require(script.Parent.Save)
 local SessionWriter = require(script.Parent.SessionWriter)
 local CommandService = require(script.Parent.CommandService)
@@ -24,7 +25,13 @@ local remote = Instance.new("RemoteEvent")
 remote.Name = "CatAction"
 local sessions = {}
 local pending, shuttingDown = 0, false
-local features = {visits = FeatureFlags.visits, premiumCosmetics = FeatureFlags.premiumCosmetics, cozyAssets = FeatureFlags.cozyAssets}
+-- Studio rehearses social and Cozy fallback paths without changing release flags.
+local runtimeFlags = RuntimeFeatures.resolve(FeatureFlags, studio)
+local features = {
+    visits = runtimeFlags.visits,
+    premiumCosmetics = runtimeFlags.premiumCosmetics,
+    cozyAssets = runtimeFlags.cozyAssets,
+}
 
 local function guid()
     return http:GenerateGUID(false)
@@ -87,10 +94,10 @@ local function syncFailure(session)
 end
 
 local village = VisitService.new({
-    flags = FeatureFlags,
+    flags = runtimeFlags,
     clock = os.clock,
     newHandle = guid,
-    world = if FeatureFlags.visits then RobloxVillageWorld.new() else nil,
+    world = if runtimeFlags.visits then RobloxVillageWorld.new() else nil,
     canInteract = RobloxVillageWorld.canInteract,
     send = function(session, result)
         send(session, {generation = session.profile.cat.generation, revision = session.commandRevision, result = result}, "visit")
@@ -105,7 +112,7 @@ local village = VisitService.new({
 })
 
 local premium = PremiumService.new({
-    flags = FeatureFlags,
+    flags = runtimeFlags,
     marketplace = game:GetService("MarketplaceService"),
     resolveSession = resolveSession,
     resolveReceiptSession = function(userId)
@@ -200,7 +207,7 @@ remote.OnServerEvent:Connect(function(player, envelope, input, generation)
     local response = commands:handle(session, envelope, input, generation)
     if not response then return end
     send(session, response)
-    if FeatureFlags.visits and response.startedBoom then task.defer(function() village:ownerBoom(session) end) end
+    if runtimeFlags.visits and response.startedBoom then task.defer(function() village:ownerBoom(session) end) end
 end)
 remote.Parent = storage
 

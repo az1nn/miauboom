@@ -14,7 +14,7 @@ Cada tarefa deve deixar evidência (diff, teste, ADR ou relatório) e ser pequen
   Depende de: MB-006-T03.
 - [ ] **MB-006-T05** [IMPLEMENTAÇÃO] Implementar state machine FTUE com eventos confirmados e dismiss/resume.  
   Depende de: MB-006-T04.
-- [ ] **MB-006-T06** [IMPLEMENTAÇÃO] Refinar HUD, ícones, localização, ajustes de motion/som.  
+- [ ] **MB-006-T06** [IMPLEMENTAÇÃO] Refinar foco, ícones, pistas e localização na cena; manter ajustes de movimento/som em contexto dispensável.  
   Depende de: MB-006-T05.
 - [ ] **MB-006-T07** [IMPLEMENTAÇÃO] Validar toque e acessibilidade em telas/dispositivos reais.  
   Depende de: MB-006-T06.

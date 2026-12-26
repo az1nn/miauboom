@@ -1,10 +1,10 @@
 # Rastreabilidade de requisitos, critérios e tarefas
 
 A matriz operacional atual está em [`criteria-matrix.md`](criteria-matrix.md) e é validada por
-`python3 tools/check_criteria.py`. As tabelas abaixo preservam o inventário Spec Kit
-original; `NOT_RUN` nelas significa que a homologação da revisão documental ainda não
-foi atualizada, não que a cobertura offline esteja ausente. Critérios externos permanecem
-não bloqueantes e só viram `PASS` com evidência real vinculada ao SHA.
+`python3 tools/check_criteria.py`. As tabelas preservam os IDs existentes e incluem
+MB-014 (14 specs, 109 requisitos, 102 critérios e 142 tarefas). `NOT_RUN` não indica ausência
+de cobertura offline. Partes externas não bloqueiam desenvolvimento local e só viram
+`PASS` com evidência real vinculada ao SHA.
 
 | Spec | Marco | Título | Requisitos | Critérios | Estado |
 |---|---|---|---|---|---|
@@ -15,6 +15,7 @@ não bloqueantes e só viram `PASS` com evidência real vinculada ao SHA.
 | MB-005 | M1 | Fases de crescimento e espetáculo BOOM | MB-005-FR01…FR08 | MB-005-AC1…AC7 | NOT_STARTED |
 | MB-006 | M1 | Primeira sessão, acessibilidade e descoberta | MB-006-FR01…FR07 | MB-006-AC1…AC6 | NOT_STARTED |
 | MB-013 | M1 | Evolução visual Cozy V1 e integração dos assets Roblox | MB-013-FR01…FR10 | MB-013-AC1…AC10 | NOT_STARTED |
+| MB-014 | M1 | Cena interativa e fluxo exclusivo Studio/Rojo | MB-014-FR01…FR09 | MB-014-AC1…AC8 | IN_PROGRESS |
 | MB-007 | M2 | Atributos e habilidades significativas | MB-007-FR01…FR07 | MB-007-AC1…AC7 | NOT_STARTED |
 | MB-008 | M2 | Genética, herança, álbum e linhagens | MB-008-FR01…FR08 | MB-008-AC1…AC8 | NOT_STARTED |
 | MB-009 | M3 | Casa, mobília e inventário permanente | MB-009-FR01…FR08 | MB-009-AC1…AC7 | NOT_STARTED |
@@ -119,6 +120,14 @@ não bloqueantes e só viram `PASS` com evidência real vinculada ao SHA.
 | MB-013-AC8 | [verification](../specs/013-visual-cozy-v1/verification.md) | MB-013-T11 | NOT_RUN |
 | MB-013-AC9 | [verification](../specs/013-visual-cozy-v1/verification.md) | MB-013-T11 | NOT_RUN |
 | MB-013-AC10 | [verification](../specs/013-visual-cozy-v1/verification.md) | MB-013-T11 | NOT_RUN |
+| MB-014-AC1 | [Layout/toque](../specs/014-cena-interativa/verification.md) | MB-014-T08, MB-014-T09 | NOT_RUN |
+| MB-014-AC2 | [Acessibilidade](../specs/014-cena-interativa/verification.md) | MB-014-T08, MB-014-T09 | NOT_RUN |
+| MB-014-AC3 | [Contextos e gates](../specs/014-cena-interativa/verification.md) | MB-014-T08, MB-014-T09 | NOT_RUN |
+| MB-014-AC4 | [BOOM/filhotes](../specs/014-cena-interativa/verification.md) | MB-014-T08, MB-014-T09 | NOT_RUN |
+| MB-014-AC5 | [Autoridade e sincronização](../specs/014-cena-interativa/verification.md) | MB-014-T08, MB-014-T09 | NOT_RUN |
+| MB-014-AC6 | [Atlas/fallback](../specs/014-cena-interativa/verification.md) | MB-014-T08, MB-014-T09 | NOT_RUN |
+| MB-014-AC7 | [Integridade da arte](../specs/014-cena-interativa/verification.md) | MB-014-T08 | NOT_RUN |
+| MB-014-AC8 | [Build Rojo sem Playground](../specs/014-cena-interativa/verification.md) | MB-014-T08 | NOT_RUN |
 
 Todos critérios estão pendentes. A matriz é inventário normativo de cobertura, não relatório de teste. Para cada FR, manter vínculo explícito com AC(s) na implementação; se requisito não coberto, incluir caso antes de fechar spec.
 
@@ -225,3 +234,12 @@ Todos critérios estão pendentes. A matriz é inventário normativo de cobertur
 | MB-013-FR08 | MB-013-AC3, MB-013-AC5, MB-013-AC8 | MB-013-T11 | NOT_RUN |
 | MB-013-FR09 | MB-013-AC2, MB-013-AC9 | MB-013-T11 | NOT_RUN |
 | MB-013-FR10 | MB-013-AC9, MB-013-AC10 | MB-013-T11 | NOT_RUN |
+| MB-014-FR01 | MB-014-AC1 | MB-014-T09 | NOT_RUN |
+| MB-014-FR02 | MB-014-AC1, MB-014-AC2 | MB-014-T09 | NOT_RUN |
+| MB-014-FR03 | MB-014-AC2, MB-014-AC3 | MB-014-T09 | NOT_RUN |
+| MB-014-FR04 | MB-014-AC2, MB-014-AC3 | MB-014-T09 | NOT_RUN |
+| MB-014-FR05 | MB-014-AC4, MB-014-AC5 | MB-014-T09 | NOT_RUN |
+| MB-014-FR06 | MB-014-AC3, MB-014-AC4, MB-014-AC5 | MB-014-T09 | NOT_RUN |
+| MB-014-FR07 | MB-014-AC1, MB-014-AC2, MB-014-AC6 | MB-014-T09 | NOT_RUN |
+| MB-014-FR08 | MB-014-AC6, MB-014-AC7 | MB-014-T08 | NOT_RUN |
+| MB-014-FR09 | MB-014-AC8 | MB-014-T08 | NOT_RUN |

@@ -20,10 +20,11 @@ LOCAL_TESTS = {
     "MB-007": ["tests/skills.luau", "tests/progress.luau"],
     "MB-008": ["tests/lineage.luau", "tests/boom.luau"],
     "MB-009": ["tests/inventory.luau", "tests/boom.luau"],
-    "MB-010": ["tests/visits.luau", "tests/ac3_harness.luau"],
+    "MB-010": ["tests/visits.luau", "tests/ac3_harness.luau", "tests/runtime_features.luau"],
     "MB-011": ["tests/receipts.luau"],
     "MB-012": ["tests/release.luau", "tests/test_release_modes.py", "tools/check_release.py"],
-    "MB-013": ["tests/cozy.luau", "tests/session_commands.luau"],
+    "MB-013": ["tests/cozy.luau", "tests/session_commands.luau", "tests/runtime_features.luau"],
+    "MB-014": ["tests/care.luau", "tests/cozy.luau", "tests/client_session.luau", "tests/session_commands.luau", "tests/boom.luau", "tools/verify.py"],
 }
 
 EXTERNAL = {
@@ -40,6 +41,7 @@ EXTERNAL = {
     "MB-011": {1: "free Roblox social E2E", 2: "real native purchase", 3: "real receipt/DataStore", 4: "real entitlement service", 6: "real flag-off/rejoin", 7: "policy and owner authorization"},
     "MB-012": {2: "desktop/mobile real DataStore", 3: "private multi-client", 4: "target device profile", 5: "real kill switch/rollback", 6: "human safety/assets review", 7: "Creator Analytics", 8: "owner authorization"},
     "MB-013": {2: "authorized Roblox asset IDs", 3: "real client captures", 4: "real variants/poses", 5: "real icon/client captures", 6: "Studio hotspot evidence", 7: "Studio/reconnect visuals", 8: "Android portrait/landscape", 9: "Studio failure fallback", 10: "device performance and ART/INSPECTOR"},
+    "MB-014": {1: "Studio/mobile scene fit and care targets", 2: "real focus, touch, native keyboard, sound and motion accessibility", 3: "Studio contextual overlays and blocked underlying input", 4: "Studio/mobile 3D BOOM choice, preview and reconnect", 5: "Studio command count and authoritative feedback", 6: "real Roblox atlas rendering and usable 3D fallback"},
 }
 
 
@@ -76,7 +78,8 @@ def build() -> tuple[list[dict[str, object]], list[str]]:
             "status": "LOCAL_AND_EXTERNAL_PENDING" if external else "LOCAL",
             "externalPending": external,
         })
-    expected = 94
+    manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+    expected = manifest["counts"]["acceptance_criteria"]
     if len(rows) != expected:
         errors.append(f"expected {expected} acceptance criteria, found {len(rows)}")
     return rows, errors

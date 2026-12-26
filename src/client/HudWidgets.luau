@@ -40,9 +40,23 @@ end
 
 function W.button(parent, text, tint, activate)
     local button = Instance.new("TextButton")
+    local color = W.color(tint or "cream")
     textStyle(button, text, 14)
-    button.BackgroundColor3 = W.color(tint or "cream")
-    W.corner(button)
+    button.BackgroundColor3 = color
+    button.BackgroundTransparency = 0.04
+    button.AutoButtonColor = true
+    button.TextXAlignment = Enum.TextXAlignment.Center
+    button.TextYAlignment = Enum.TextYAlignment.Center
+    W.corner(button, 18)
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = W.color("cocoa")
+    stroke.Transparency = 0.72
+    stroke.Thickness = 1.5
+    stroke.Parent = button
+    local gradient = Instance.new("UIGradient")
+    gradient.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.14), color:Lerp(Color3.new(0, 0, 0), 0.04))
+    gradient.Rotation = 90
+    gradient.Parent = button
     handlers[button] = activate
     button.Activated:Connect(activate)
     button.Parent = parent
@@ -53,6 +67,19 @@ function W.activate(button)
     local handler = handlers[button]
     if handler and button.Interactable then handler(); return true end
     return false
+end
+
+function W.sceneButton(parent, name, activate)
+    local button = Instance.new("TextButton")
+    textStyle(button, "", 12)
+    button.Name = name
+    button.BackgroundTransparency = 1
+    button.AutoButtonColor = false
+    button.Selectable = true
+    handlers[button] = activate
+    button.Activated:Connect(activate)
+    button.Parent = parent
+    return button
 end
 
 function W.textBox(parent, placeholder)
@@ -117,19 +144,40 @@ function W.rows(scroll)
     return row
 end
 
-function W.image(parent)
+function W.image(parent, square)
     local image = Instance.new("ImageLabel")
     image.BackgroundTransparency = 1
+    image.BorderSizePixel = 0
     image.ScaleType = Enum.ScaleType.Fit
-    image.Parent = parent
-    return image
+    if not square then
+        image.Parent = parent
+        return image
+    end
+
+    local clip = W.frame(parent)
+    clip.ClipsDescendants = true
+    local ratio = Instance.new("UIAspectRatioConstraint")
+    ratio.AspectRatio = 1
+    ratio.AspectType = Enum.AspectType.FitWithinMaxSize
+    ratio.Parent = clip
+    image.Size = UDim2.fromScale(1, 1)
+    image.Parent = clip
+    return clip
 end
 
-function W.asset(image, asset)
-    image.Visible = asset ~= nil
+function W.asset(widget, asset)
+    widget.Visible = asset ~= nil
+    local image = widget
+    if widget:IsA("Frame") then
+        image = widget:FindFirstChildOfClass("ImageLabel")
+        local crop = asset and asset.crop
+        -- Only the viewport is constrained; the full sheet stretches in cell units.
+        image.Size = if crop then UDim2.fromScale(crop.width, crop.height) else UDim2.fromScale(1, 1)
+        image.Position = if crop then UDim2.fromScale(crop.x, crop.y) else UDim2.fromScale(0, 0)
+        image.ScaleType = if crop then Enum.ScaleType.Stretch else Enum.ScaleType.Fit
+        image.ZIndex = widget.ZIndex
+    end
     image.Image = if asset then asset.url else ""
-    image.ImageRectOffset = if asset and asset.rectSize then Vector2.new(asset.x, asset.y) else Vector2.zero
-    image.ImageRectSize = if asset and asset.rectSize then Vector2.new(asset.rectSize, asset.rectSize) else Vector2.zero
 end
 
 return W

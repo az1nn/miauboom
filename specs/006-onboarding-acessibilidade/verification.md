@@ -6,7 +6,7 @@
 | MB-006-AC1 | Jogador novo completa primeiro cuidado sem navegar a loja/atributos; playtest observa tempo e instrução necessária. | Playtest mobile e desktop | Pendente |
 | MB-006-AC2 | Pular e reabrir tutorial não perde progresso nem bloqueia comandos. | Studio | Pendente |
 | MB-006-AC3 | Reconexão durante choose/FTUE exibe dica correta; sem segunda recompensa. | DataStore restrito + Studio | Pendente |
-| MB-006-AC4 | Todos controles essenciais acessíveis em retrato/paisagem, inclusive teclado de renomear, com contraste, rótulos e toque alternativo. | Mobile real + teclado | Pendente |
+| MB-006-AC4 | Alvos essenciais da cena e contextos acessíveis em retrato/paisagem, inclusive teclado de renomear, com contraste, rótulos, toque e foco/ativação. | Mobile real + teclado | Pendente |
 | MB-006-AC5 | Motion/som desligados preservam feedback necessário e resultados do domínio. | Studio/mobile + preferências | Pendente |
 | MB-006-AC6 | Funil corresponde à sequência real e nenhum passo exige Robux, convite ou chat. | Creator Analytics real + revisão | Pendente |
 

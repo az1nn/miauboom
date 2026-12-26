@@ -1,3 +1,7 @@
+local shared = if script then game:GetService("ReplicatedStorage"):WaitForChild("Shared") else nil
+local Cozy = require(if shared then shared:WaitForChild("CozyCatalog") else "../shared/CozyCatalog")
+local room = Cozy.assetManifest[Cozy.sheets.quarto]
+local roomAspect = room.width / room.height
 local Care = {}
 
 function Care.status(c, i)
@@ -14,13 +18,11 @@ function Care.status(c, i)
     return true, ""
 end
 
-function Care.layout(x, y)
-    local wide = x > y * 1.14
-    local scale = math.min(x / (if wide then 728 else 360), y / (if wide then 320 else 620))
-    local width, height = x / scale, y / scale
-    local sceneWidth = if wide then width - 368 else width
-    local sceneHeight = if wide then height else height - 320
-    return scale, width, height, sceneWidth, sceneHeight, wide
+function Care.layout(availableWidth, availableHeight)
+    local roomWidth = math.max(0, math.min(availableWidth, availableHeight * roomAspect))
+    -- Prefer 44 px or an image-sized target, limited by the spacing in both hotspot maps.
+    local targetSize = math.floor(math.min(roomWidth * 0.155, math.max(44, roomWidth * 0.11)))
+    return roomWidth, roomWidth / roomAspect, targetSize
 end
 
 return Care

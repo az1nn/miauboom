@@ -1,21 +1,31 @@
-# MiauBoom Playground 0.1
+# MiauBoom
 
-Abra Playground.html no navegador. O painel inclui uma cópia do jogo e permite ler scripts e baixar o arquivo. A inspeção de outros arquivos é local e limitada a XML .rbxlx de até 5 MB. Não executa Luau nem envia o arquivo selecionado. O código dos scripts é público. A experiência Roblox pode permanecer privada.
+MiauBoom é um jogo Roblox. As fontes ficam em `src/` e o projeto Rojo está em `default.project.json`.
 
-## Publicação pelo celular
+## Desenvolvimento no Roblox Studio
 
-1. Crie uma experiência exclusiva para testes no Studio, mantenha o acesso restrito e copie o Place ID inicial pelo Creator Dashboard. Use um destino descartável. Cada publicação substitui o conteúdo desse lugar pelo build do repositório.
-2. O código está no repositório público az1nn/miauboom. Mantenha o jogo privado na Roblox e guarde as credenciais apenas no ambiente roblox-dev. O Git ignora arquivos gerados .rbxlx. O Rojo reconstrói o lugar a partir de src e default.project.json.
-3. No Creator Dashboard, crie uma chave pessoal Open Cloud com universe:publish apenas para a experiência de teste. No GitHub em Settings → Environments crie roblox-dev. Restrinja à branch padrão e configure ROBLOX_API_KEY como secret e ROBLOX_PLACE_ID como variável do ambiente. Nunca coloque a chave no HTML nem no Git.
-4. Pelo painel, informe dono/repositório e abra GitHub Actions. Escolha Run workflow na branch padrão com SOMENTE-BUILD. Veja os logs e baixe o artefato MiauBoom. Push e PR também verificam o jogo sem publicar.
-5. Para atualizar o jogo, execute de novo na branch padrão com PUBLICAR. Confira o job publish e a revisão confirmada. Em timeout, consulte o histórico no Roblox antes de repetir. Para restaurar, reverta as alterações no Git e publique novamente.
-6. Informe o mesmo Place ID no painel e abra o jogo com a conta autorizada. Esse campo afeta somente a navegação. O acesso pelo Chrome depende do Web Play. Use o app se necessário.
+1. Instale o [Rojo](https://rojo.space/docs/v7/getting-started/installation/) e seu plugin para o Roblox Studio.
+2. Na raiz do repositório, execute:
 
-## Desenvolvimento
+   ```sh
+   rojo serve default.project.json
+   ```
 
-Veja JOGO.md para testes e regras do protótipo. Após gerar MiauBoom.rbxlx na raiz, execute em web/ com Node 24:
+3. Abra um lugar de desenvolvimento no Studio e conecte o plugin Rojo a `localhost:34872`.
+4. Para testar uma alteração, encerre a sessão de teste (**Stop**), aguarde a sincronização pelo Rojo e inicie o teste novamente (**Play**).
 
-    npm ci
-    npm run build
+O arquivo `.rbxlx` é gerado pelo Rojo e não deve ser editado nem versionado. Consulte [JOGO.md](JOGO.md) para as regras do protótipo e os testes no Studio e em dispositivos.
 
-Isso recria Playground.html com o novo jogo. O HTML não se sincroniza automaticamente. Para verificar o publicador sem rede use python3 tools/test_publish.py na raiz. A API tem limitações para certos tipos de objetos. Consulte https://create.roblox.com/docs/cloud/guides/usage-place-publishing antes de adicionar meshes e texturas especiais.
+## Verificação local
+
+Na raiz do repositório, com Python 3 e Node.js instalados, rode os mesmos checks automatizados do CI, sem abrir o Studio:
+
+```sh
+python3 tools/verify.py
+```
+
+No Linux x86_64, a primeira execução baixa Rojo 7.5.1 e Luau 0.680 se ainda não estiverem no cache. Com o cache preenchido, o comando funciona offline. Para verificar sem baixar ferramentas, use `python3 tools/verify.py --tool-dir /caminho/para/bin` com `rojo`, `luau` e `luau-compile` dessas versões já instalados nesse diretório. A verificação automatizada não substitui os testes no Studio ou em dispositivos.
+
+## Publicação DEV
+
+Siga o [procedimento aprovado de publicação manual](docs/DEPLOY.md). Sincronizar pelo Rojo ou integrar alterações no Git não publica o jogo.

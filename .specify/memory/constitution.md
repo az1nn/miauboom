@@ -1,5 +1,13 @@
-# Constituição candidata do Miau Boom
-**Status:** NÃO RATIFICADA. Não substituir constituição existente automaticamente.
+# Constituição do Miau Boom
+
+## Princípios ratificados pelo dono — 26/12/2026
+1. **A cena é a interface de cuidado.** No quarto, cuidar é tocar, clicar ou ativar pelo foco os objetos/imagens da cena e o gato. Não acrescentar ficha, blocos laterais, lista duplicada, abas permanentes ou badges numéricos sobre a arte. Manter acesso equivalente a todas as ações com os inputs suportados, arte original do jogo ou fallback 3D, e feedback legível sem som ou movimento obrigatório. Funções secundárias ficam em contexto dispensável, aberto por um único ícone; no BOOM, a escolha acontece nos próprios filhotes da cena. A apresentação não muda a autoridade do servidor nem as salvaguardas existentes.
+2. **Um único runtime interativo: Roblox.** Desenvolver e testar o jogo em Roblox Studio com Rojo; jogar no cliente Roblox. Remover e não reintroduzir Playground web, port ou preview ativo paralelo. Verificação offline de código/regras e build Rojo continuam; ausência de Studio ou aparelho real não bloqueia desenvolvimento local seguro nem permite declarar homologação visual. Publicação e serviços reais conservam seus próprios gates e autorização.
+
+A [MB-014](../../specs/014-cena-interativa/spec.md) aplica essas duas decisões. Elas prevalecem sobre instruções anteriores de apresentação ou Playground e não ratificam as propostas abaixo.
+
+## Princípios candidatos
+**Status desta seção:** NÃO RATIFICADA. Não substituir outras decisões aprovadas automaticamente.
 
 1. **Identidade:** cuidado voluntário, humor e linhagem de gatos; BOOM simbólico, nunca violência realista.
 2. **Um gato ativo:** escolha de um dentre dois descendentes; preservar legado, inventário e identidade familiar.

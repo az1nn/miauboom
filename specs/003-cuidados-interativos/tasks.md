@@ -14,7 +14,7 @@ Cada tarefa deve deixar evidência (diff, teste, ADR ou relatório) e ser pequen
   Depende de: MB-003-T03.
 - [ ] **MB-003-T05** [IMPLEMENTAÇÃO] Implementar regras puras, razão de recusa, cooldown/idempotência e testes.  
   Depende de: MB-003-T04.
-- [ ] **MB-003-T06** [IMPLEMENTAÇÃO] Mapear objetos interativos e gestos com fallback toque; animações síncronas ao aceite.  
+- [ ] **MB-003-T06** [IMPLEMENTAÇÃO] Mapear objetos/imagens e gato a alvos de toque e foco da própria cena; animar após aceite.  
   Depende de: MB-003-T05.
 - [ ] **MB-003-T07** [IMPLEMENTAÇÃO] Implementar pistas, feedback, acessibilidade e diversidade limitada.  
   Depende de: MB-003-T06.

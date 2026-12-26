@@ -8,7 +8,7 @@
 Tornar crescimento e BOOM os momentos mais reconhecíveis da identidade do jogo, mantendo a transição geracional consistente.
 
 ## Escopo
-- Fases filhote, jovem, adulto, gigante; crescimento visual e comportamento; BOOM cartunesco com variações, registro da geração e revelação de dois filhotes.
+- Fases filhote, jovem, adulto, gigante; crescimento visual e comportamento; BOOM cartunesco com variações, registro da geração e revelação de dois filhotes selecionáveis na cena.
 - Transição persistente, seleção exatamente uma vez, opção de reduzir motion e retomada após reconexão.
 
 ## Fora de escopo
@@ -29,7 +29,7 @@ Como jogador sensível a movimento, quero uma animação curta alternativa sem p
 - **MB-005-FR01:** GrowthConfig é única autoridade de XP/limites e stage thresholds; remover constante 120 duplicada em Room. Hipótese inicial com limite 120: jovem 30, adulto 60, gigante 90, BOOM 120.
 - **MB-005-FR02:** Fases são derivadas de XP; cruzar vários limites em uma ação emite transições em ordem sem duplicar rewards.
 - **MB-005-FR03:** BOOM acontece quando servidor confirma limite: fase choose, boomId estável e duas alternativas persistíveis; nenhum tick/compra/cuidado durante choose.
-- **MB-005-FR04:** Cliente reproduz visual somente após confirmação, com dedupe por boomId e geração; animação não bloqueia escolha indefinidamente. Botão pular e motion reduzido.
+- **MB-005-FR04:** Cliente reproduz visual somente após confirmação, com dedupe por boomId e geração; animação não bloqueia escolha indefinidamente. Opção contextual de pular e movimento reduzido. Escolha nos próprios dois filhotes 3D em cena, com prévia legível das diferenças antes de confirmar no mesmo alvo, conforme MB-014.
 - **MB-005-FR05:** Explosão limitada ao diorama em confete/props, sem dano, gore ou perda de item. Variações por personalidade e catálogo original; jogador não é punido.
 - **MB-005-FR06:** Primeira hipótese: BOOM em 5–10 min de jogabilidade ativa e natural, não espera artificial; medir distribuição, frustracão e repetição antes de consolidar curva.
 - **MB-005-FR07:** Registrar snapshot comemorativo mínimo (generation, size/stage, coat/personality, boomVariant, ações agregadas); sem capturar PII ou imagem de usuário automaticamente.
@@ -48,7 +48,7 @@ Como jogador sensível a movimento, quero uma animação curta alternativa sem p
 | MB-005-AC1 | XP 29→30, 59→60, 89→90, 119→120 e cruzamentos múltiplos geram fases corretas sem exceder maxXp. | Pendente |
 | MB-005-AC2 | Ao atingir limite, uma única transição choose ocorre e alternativas são estáveis após reconexão. | Pendente |
 | MB-005-AC3 | Replay/conflito entre clientes não concede segunda herança nem duplica moedas; decisão consistente após save. | Pendente |
-| MB-005-AC4 | BOOM muda visual, revela opções e permite pular/reduzir motion com mesma recompensa. | Pendente |
+| MB-005-AC4 | BOOM muda visual, revela dois filhotes selecionáveis em cena com diferenças legíveis antes de confirmar e permite pular/reduzir o movimento com a mesma recompensa. | Pendente |
 | MB-005-AC5 | Cat scale usa config única e cabe no diorama em retrato/paisagem; sem dano a avatars ou perda de decoração. | Pendente |
 | MB-005-AC6 | Gato existente em choose v1 migra sem alteração de opções; legado preservado. | Pendente |
 | MB-005-AC7 | Playtest mede duração até BOOM e registra ajuste com base em experiência, não tempo de retenção forçado. | Pendente |
@@ -64,7 +64,7 @@ Como jogador sensível a movimento, quero uma animação curta alternativa sem p
 Os requisitos são candidatos; itens explicitamente marcados como hipótese, ADR ou proposta precisam ser ratificados e validados antes de implementação definitiva. Ao identificar incompatibilidade com a baseline, registrar decisão e bloquear dependentes, não reinterpretar silenciosamente.
 
 ## Integração visual transversal
-[MB-013](../013-visual-cozy-v1/spec.md): Crescimento, BOOM e escolha usam as camadas/poses Cozy compatíveis; não alteram thresholds, herança ou autoridade. Coordenar claims, sem bloquear implementação segura por homologação externa.
+Crescimento e apresentação do BOOM usam camadas/poses Cozy compatíveis ([MB-013](../013-visual-cozy-v1/spec.md)); a escolha usa dois filhotes 3D na cena, sem fichas duplicadas ([MB-014](../014-cena-interativa/spec.md)). Não alteram thresholds, herança ou autoridade. Coordenar claims, sem bloquear implementação segura por homologação externa.
 
 ## Artefatos
 [Plano](plan.md) · [Tarefas](tasks.md) · [Modelo de dados](data-model.md) · [Contratos](contracts/README.md) · [Testes e homologação](verification.md)

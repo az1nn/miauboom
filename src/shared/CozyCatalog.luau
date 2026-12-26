@@ -10,8 +10,7 @@ Cozy.files = {
     "sprites/coco.png", "sprites/cinza.png", "sprites/brincar.png", "sprites/agua.png",
 }
 
--- Metadata is generated from the checked-in PNGs. Roblox IDs are intentionally
--- empty until an asset is approved and assigned to the target universe.
+-- Metadata is generated from the checked-in PNGs.
 Cozy.assetManifest = {
     ["quarto.png"] = {width = 1672, height = 941, sha256 = "f2d569620682674ce11c64e87def0c8ff58b01e43e990d85770a82eba637dcfb"},
     ["gatos.png"] = {width = 1536, height = 1024, sha256 = "72416743350d404d3d253b7aa9f90d0476efd7bb1b4d4d68022cae3c0e68a631"},
@@ -37,9 +36,17 @@ Cozy.atlas = {
     dormir = {sheet = "acoes", x = 0, y = 512}, xixi = {sheet = "acoes", x = 512, y = 512}, coco = {sheet = "acoes", x = 1024, y = 512},
 }
 
--- Both tables stay empty in source control. Only reviewed IDs may be added.
-Cozy.assetIds = {}
-Cozy.allowlistedAssetIds = {}
+-- Only reviewed Roblox image IDs may be added.
+Cozy.assetIds = {
+    ["quarto"] = 113875577604914,
+    ["gatos"] = 126565124649473,
+    ["acoes"] = 77043415733797,
+}
+Cozy.allowlistedAssetIds = {
+    ["quarto"] = 113875577604914,
+    ["gatos"] = 126565124649473,
+    ["acoes"] = 77043415733797,
+}
 Cozy.fallback = "3d"
 Cozy.palette = {
     cream = "FFF6E5", cocoa = "512F29", mint = "BFE4CE", apricot = "FFB78A",
@@ -47,9 +54,10 @@ Cozy.palette = {
 }
 Cozy.extractSize = 512
 Cozy.keys = {"quarto", "laranja", "cinza", "creme", "sono", "salto", "feliz", "comida", "agua", "brincar", "dormir", "xixi", "coco"}
+-- Scene centers in care-action order: food, water, play, sleep, pee, poop.
 Cozy.hotspots = {
-    ["3d"] = {{0.72, 0.73}, {0.28, 0.73}, {0.22, 0.57}, {0.78, 0.57}, {0.40, 0.78}, {0.60, 0.78}},
-    illustrated = {{0.75, 0.82}, {0.25, 0.82}, {0.17, 0.69}, {0.88, 0.63}, {0.36, 0.84}, {0.64, 0.84}},
+    ["3d"] = {{0.74, 0.78}, {0.26, 0.78}, {0.30, 0.50}, {0.70, 0.50}, {0.42, 0.79}, {0.58, 0.79}},
+    illustrated = {{0.83, 0.86}, {0.16, 0.84}, {0.24, 0.54}, {0.86, 0.58}, {0.34, 0.83}, {0.66, 0.83}},
 }
 
 function Cozy.validateAssetId(id, key)
@@ -88,7 +96,13 @@ function Cozy.resolve(key)
     if entry then
         id = Cozy.assetIds[entry.sheet]
         if Cozy.validateAssetId(id, entry.sheet) then
-            return {assetId = id, key = key, sheet = entry.sheet, x = entry.x, y = entry.y, rectSize = Cozy.extractSize}
+            local source = Cozy.assetManifest[Cozy.sheets[entry.sheet]]
+            local size = Cozy.extractSize
+            return {
+                assetId = id, key = key, sheet = entry.sheet,
+                -- Position and size the whole sheet in units of the clipping viewport.
+                crop = {x = -entry.x / size, y = -entry.y / size, width = source.width / size, height = source.height / size},
+            }
         end
     end
     return {fallback = Cozy.fallback, key = key, sheet = if entry then entry.sheet else key}

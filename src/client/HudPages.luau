@@ -2,68 +2,44 @@ local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local R = require(shared:WaitForChild("Rules"))
 local Inventory = require(shared:WaitForChild("Inventory"))
 local Skill = require(shared:WaitForChild("SkillCatalog"))
-local Growth = require(shared:WaitForChild("GrowthConfig"))
 local Traits = require(shared:WaitForChild("TraitCatalog"))
 local Localization = require(shared:WaitForChild("Localization"))
-local Care = require(script.Parent:WaitForChild("Care"))
 local View = require(script.Parent:WaitForChild("ClientView"))
 local W = require(script.Parent:WaitForChild("HudWidgets"))
 
 local Pages = {}
-local colors = {"apricot", "sky", "sun", "lavender", "sun", "mint"}
-local names = {"Comida", "Água", "Brincar", "Dormir", "Xixi", "Cocô"}
-local fallbackSymbols = {"01", "02", "03", "04", "05", "06"}
 
-function Pages.Care(rows, ui)
-    local actions, icons, labels, columns = {}, {}, {}, nil
-    for i = 1, 6 do
-        if i % 2 == 1 then columns = rows.columns(58) end
-        local button = columns(W.button(nil, "", colors[i], function() ui.care(i) end), 0.5)
-        button.Name = R.actions[i]
-        actions[i] = button
-        icons[i] = W.image(button)
-        icons[i].Position = UDim2.fromOffset(7, 14)
-        icons[i].Size = UDim2.fromOffset(26, 26)
-        local mark = W.label(button, fallbackSymbols[i], 11, "cocoa")
-        mark.Position, mark.Size = icons[i].Position, icons[i].Size
-        labels[i] = {text = W.label(button, "", 13, "cocoa"), mark = mark}
-        local label = labels[i].text
-        label.Position, label.Size = UDim2.fromOffset(36, 1), UDim2.new(1, -42, 1, -2)
-        label.TextXAlignment = Enum.TextXAlignment.Left
+function Pages.Menu(rows, ui, profile)
+    local function open(page, text)
+        rows.button(text, "cream", function() ui.open(page) end)
     end
-    local affection = rows.button("♡  Carinho", "mint", function() ui.care() end)
-    local add = rows.columns(48)
-    local name = add(W.textBox(nil, "Novo nome do gato"), 0.62)
-    local function rename()
-        if name.Text:find("%S") then ui.send("name", name.Text)
-        else ui.say("Escreva um nome para o gatinho.") end
+    if profile.cat.phase == "care" then
+        open("Cat", "Meu gato")
+        open("Home", "Casa e loja")
+        open("Album", "Álbum da família")
     end
-    local renameButton = add(W.button(nil, "Nomear", "sun", rename), 0.38)
-    name.FocusLost:Connect(function(enterPressed) if enterPressed then rename() end end)
-    ui.register(renameButton)
-    return function(profile, pending)
-        local c = profile.cat
-        for i, button in ipairs(actions) do
-            local asset = ui.asset(View.actionIcons[i])
-            W.asset(icons[i], asset)
-            labels[i].mark.Visible = asset == nil
-            local ready, reason = Care.status(c, i)
-            local waiting = pending and pending.action == "care" and pending.input == i
-            local status = if waiting then "Aguardando…" elseif ready then (if i <= 4 then "Disponível" else "Limpar") else reason
-            local need = if i <= 4 then " · " .. c.needs[i] .. "%" else ""
-            local urgent = i <= 4 and c.needs[i] <= 25 and ready
-            labels[i].text.Text = names[i] .. need .. "\n" .. (if urgent and not waiting then "Precisa agora" else status)
-            button.BackgroundColor3 = W.color(if waiting then "lavender" elseif not ready then "E6DBD2" elseif urgent then "sun" else colors[i])
-            button.AutoButtonColor = ready and not pending
-            button.Interactable = not pending and not ui.needsSync()
-        end
-        affection.Text = if pending and pending.action == "affection" then "♡  Aguardando carinho…" else "♡  Carinho"
-        affection.Interactable = not pending and not ui.needsSync()
+    open("Settings", "Acessibilidade e tutorial")
+    if profile.cat.phase == "care" then
+        if ui.features.visits then open("Village", "Vila e visitas") end
+        if ui.features.premiumCosmetics then open("Premium", "Cosméticos opcionais") end
     end
 end
 
 function Pages.Cat(rows, ui, profile)
     local c = profile.cat
+    local add = rows.columns(48)
+    local name = add(W.textBox(nil, "Novo nome do gato"), 0.65)
+    name.Name, name.Selectable = "CatName", true
+    ui.nameInput = name
+    local function rename()
+        if name.Text:find("%S") then ui.send("name", name.Text)
+        else ui.say("Escreva um nome para o gatinho.") end
+    end
+    local renameButton = add(W.button(nil, "Nomear", "sun", rename), 0.35)
+    name.FocusLost:Connect(function(enterPressed)
+        if enterPressed and renameButton.Interactable then rename() end
+    end)
+    ui.register(renameButton)
     local personality, preference = View.personality(c.personalityId)
     rows.label(personality .. " · Gosta de " .. preference, 16, 32)
     rows.label("Pontos: " .. c.points .. " · Até " .. Skill.maxBankedPoints .. " passam para o próximo gato.", 13, 34)
@@ -89,16 +65,16 @@ function Pages.Home(rows, ui, profile)
     if preview then
         local input = preview.input
         local title = if input.slot == "reset" then "Quarto padrão" else View.itemNames[input.itemId] .. " · " .. View.slotNames[input.slot]
-        rows.label("Prévia: " .. title .. "\nNada é salvo até aplicar.", 14, 44)
+        rows.label("Prévia: " .. title .. "\nNada é salvo até aplicar.", 14, 40)
         local add = rows.columns(46)
         add(W.button(nil, "Cancelar prévia", "cream", ui.cancelPreview), 0.5)
         local owned = input.slot == "reset" or inventory.owned[input.itemId] == true
         ui.register(add(W.button(nil, if owned then "Aplicar" else "Adquira para aplicar", "mint", function()
             ui.send("place", input)
         end), 0.5), owned)
-    else
-        rows.label("Casa e loja · móveis permanentes", 16, 36)
+        return
     end
+    rows.label(profile.coins .. " moedas · móveis permanentes", 15, 36)
     for i, itemId in ipairs(R.itemIds) do
         local item = Inventory.get(itemId)
         local owned = inventory.owned[itemId] == true
@@ -185,35 +161,13 @@ function Pages.Settings(rows, ui, profile)
             ui.send("tutorial", if dismissed then "reopen" else "skip")
         end))
     end
-    if profile.cat.phase == "care" then
-        if ui.features.visits then rows.button("Vila e visitas", "lavender", function() ui.open("Village") end) end
-        if ui.features.premiumCosmetics then rows.button("Cosméticos opcionais", "lavender", function() ui.open("Premium") end) end
-    end
-    rows.label("Use toque ou clique. No teclado: 1–6 para cuidar, 7 para carinho, Tab e Enter para botões.", 13, 62)
+    rows.label("Toque nas imagens da cena. No teclado: 1–6 para cuidar, 7 para carinho, Tab para navegar, Enter ou Espaço para ativar.", 13, 68)
 end
 
-function Pages.Choose(rows, ui, profile)
-    local c = profile.cat
-    if ui.exploding() then
-        rows.label("BOOM! A família cresceu.", 19, 46)
-        rows.button("Pular animação e ver filhotes", "sun", ui.skipBoom)
-        return
-    end
-    rows.label("Compare os filhotes · Geração " .. c.generation + 1, 17, 38)
-    if type(c.boomId) ~= "string" or not c.boomOptions or #c.boomOptions ~= 2 then
-        rows.label("As opções não chegaram. Atualize para ver os filhotes.", 14, 50)
-        rows.button("Atualizar", "cream", ui.sync)
-        return
-    end
-    for i, option in ipairs(c.boomOptions) do
-        local detail = View.option(c, option, i, ui.locale)
-        local side = if i == 1 then "Esquerda" else "Direita"
-        rows.label(side .. " · " .. detail.personality .. "\n" .. detail.appearance .. "\n" .. detail.stat .. " · " .. detail.skill, 13, 74)
-        ui.register(rows.button("Escolher filhote · " .. side, if i == 1 then "mint" else "sun", function()
-            ui.send("pick", detail.input)
-        end), type(option.optionId) == "string")
-    end
-    rows.label("O outro filhote fica como lembrança no álbum. Até " .. Skill.maxBankedPoints .. " pontos passam para o herdeiro.", 13, 52)
+function Pages.VisitScene(rows, ui)
+    local projection = ui.village.projection
+    rows.label((projection.displayName or "Gato da casa") .. " · Geração " .. projection.generation .. "\n"
+        .. View.appearance(projection.catAppearance), 13, 48)
 end
 
 function Pages.Village(rows, ui)

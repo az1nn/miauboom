@@ -34,8 +34,14 @@ def main() -> int:
     root = args.root.resolve()
     assets = root / "assets" / "cozy-v1"
     catalog = (root / "src" / "shared" / "CozyCatalog.luau").read_text(encoding="utf-8")
-    if not re.search(r"Cozy\.assetIds\s*=\s*\{\s*\}", catalog):
-        raise SystemExit("Cozy asset IDs must remain empty until Roblox approval")
+    asset_match = re.search(r"Cozy\.assetIds\s*=\s*\{([^}]*)\}", catalog, re.S)
+    allowlist_match = re.search(r"Cozy\.allowlistedAssetIds\s*=\s*\{([^}]*)\}", catalog, re.S)
+    if not asset_match or not allowlist_match:
+        raise SystemExit("Cozy asset ID tables are missing")
+    asset_ids = dict(re.findall(r'\["([^"]+)"\]\s*=\s*(\d+)', asset_match.group(1)))
+    allowlisted_ids = dict(re.findall(r'\["([^"]+)"\]\s*=\s*(\d+)', allowlist_match.group(1)))
+    if asset_ids != allowlisted_ids or any(int(value) <= 0 for value in asset_ids.values()):
+        raise SystemExit("Cozy asset IDs must be positive and exactly match the approved allowlist")
     for relative in FILES:
         path = assets / relative
         if not path.is_file():
@@ -52,7 +58,8 @@ def main() -> int:
             raise SystemExit(f"sha256 mismatch: {relative}")
     if len(re.findall(r"\[\"(?:quarto|gatos|acoes|sprites/[^\"]+)\.png\"\]", catalog)) != 15:
         raise SystemExit("manifest must contain exactly 15 PNG entries")
-    print(f"PASS: {len(FILES)} Cozy V1 assets, hashes and dimensions verified; Roblox IDs remain fallback-only")
+    state = "approved IDs validated" if asset_ids else "Roblox IDs remain fallback-only"
+    print(f"PASS: {len(FILES)} Cozy V1 assets, hashes and dimensions verified; {state}")
     return 0
 
 

@@ -41,6 +41,7 @@ local traitNames = {
     ["tail.long"] = "Longa", ["tail.curled"] = "Enrolada", ["tail.fluffy"] = "Fofa",
 }
 local careHints = {"Que tal um lanchinho?", "Que tal beber água?", "Vamos brincar?", "Hora de descansar um pouco!"}
+local careNames = {"Comida", "Água", "Brincar", "Dormir", "Xixi", "Cocô", "Carinho"}
 
 function View.personality(id)
     local definition = Personality.get(id)
@@ -81,26 +82,54 @@ function View.careIntent(cat, index)
     return "care", index
 end
 
+function View.careLabel(index)
+    return careNames[index or 7]
+end
+
+function View.careCaption(cat, index)
+    if index == 7 then return "Carinho · Aperte 7 ou toque no gatinho." end
+    local ready, reason = Care.status(cat, index)
+    local label = careNames[index]
+    if index <= 4 then
+        label ..= " · " .. cat.needs[index] .. "%"
+        if ready then reason = if cat.needs[index] <= 25 then "Precisa agora" else "Disponível" end
+    end
+    return label .. " · " .. reason
+end
+
 function View.careHint(cat)
-    if cat.pee then return "Tem xixi para limpar. Também dá para dar carinho!" end
-    if cat.poop then return "Tem cocô para limpar. Também dá para dar carinho!" end
+    if cat.pee then return "Tem xixi para limpar." end
+    if cat.poop then return "Tem cocô para limpar." end
     local index, lowest = nil, 26
     for i, need in ipairs(cat.needs) do
         if need < lowest then index, lowest = i, need end
     end
-    return if index then careHints[index] else "Toque nos objetos ou use os botões de cuidado."
+    return if index then careHints[index] else "Toque nos objetos para cuidar ou no gatinho para fazer carinho."
 end
 
 function View.tutorial(controller, cat, locale)
     if not controller or controller:isDismissed() then return nil end
     local step = if cat.phase == "choose" then "choose" else controller:step()
     if step == "ready" then
-        return if locale == "en" then "Touch a bowl or use a care button to begin." else "Toque no pote ou use um botão de cuidado para começar."
+        return if locale == "en" then "Touch a bowl or your kitten to begin." else "Toque no pote ou no gatinho para começar."
     end
     if step == "explore" then
         return if locale == "en" then "Explore Home or see your cat family in Album." else "Explore a Casa ou veja sua família no Álbum."
     end
     return Localization.get("ftue." .. step, locale)
+end
+
+function View.hasOptions(cat)
+    local options = cat.boomOptions
+    return type(cat.boomId) == "string" and type(options) == "table" and #options == 2
+        and type(options[1]) == "table" and type(options[2]) == "table"
+        and type(options[1].optionId) == "string" and type(options[2].optionId) == "string"
+        and options[1].optionId ~= options[2].optionId
+end
+
+function View.choiceHint()
+    return "Toque em um filhote para conhecer suas diferenças. O outro fica no álbum.\nAté "
+        .. Skill.maxBankedPoints .. " pontos passam para o herdeiro."
 end
 
 function View.boom(cat, previous, shownKey, reducedMotion)

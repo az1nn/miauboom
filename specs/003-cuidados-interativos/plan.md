@@ -16,7 +16,7 @@ Usar o desenho existente Rules → Main.server/Save → HUD/Room. Extrair módul
 ### Sequência técnica
 1. Auditar Rules, Hud e Room; definir config de balanceamento e matriz de elegibilidade.
 2. Implementar regras puras, razão de recusa, cooldown/idempotência e testes.
-3. Mapear objetos interativos e gestos com fallback toque; animações síncronas ao aceite.
+3. Mapear objetos/imagens da cena e gato; toque e ativação por foco do mesmo alvo, sem controle permanente duplicado. Animar após aceite.
 4. Implementar pistas, feedback, acessibilidade e diversidade limitada.
 5. Executar playtests de rotina, calibrar decaimento e registrar configuração encontrada.
 

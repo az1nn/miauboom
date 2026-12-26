@@ -2,12 +2,12 @@
   "project": "Miau Boom",
   "baseline": "Roblox v0.1",
   "status": "proposal",
-  "date": "2026-12-25",
+  "date": "2026-12-26",
   "counts": {
-    "specs": 13,
-    "requirements": 100,
-    "acceptance_criteria": 94,
-    "tasks": 132
+    "specs": 14,
+    "requirements": 109,
+    "acceptance_criteria": 102,
+    "tasks": 142
   },
   "specs": [
     {
@@ -104,6 +104,22 @@
       "status": "NOT_STARTED"
     },
     {
+      "id": "MB-014",
+      "directory": "specs/014-cena-interativa",
+      "title": "Cena interativa e fluxo exclusivo Studio/Rojo",
+      "milestone": "M1",
+      "depends_on": [
+        "MB-003",
+        "MB-005",
+        "MB-006",
+        "MB-013"
+      ],
+      "requirements": 9,
+      "acceptance_criteria": 8,
+      "tasks": 10,
+      "status": "IN_PROGRESS"
+    },
+    {
       "id": "MB-007",
       "directory": "specs/007-atributos-habilidades",
       "title": "Atributos e habilidades significativas",
@@ -187,7 +203,8 @@
         "MB-009",
         "MB-010",
         "MB-011",
-        "MB-013"
+        "MB-013",
+        "MB-014"
       ],
       "requirements": 8,
       "acceptance_criteria": 8,

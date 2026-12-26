@@ -16,12 +16,13 @@ Para `SKR <nome>`, carregue [skills/skr/SKILL.md](skills/skr/SKILL.md) e a skill
 ## Verificação e entrega
 
 - Skills e roteamento usam `node skills/roblox/tests/validate-siga-modes.mjs`.
-- Para o jogo, confira os comandos de .github/workflows/check.yml na revisão em análise. Verifique código Luau e build Rojo. Para mudanças visuais ou de toque, registre evidência no cliente Roblox e identifique dispositivo e revisão. Playground.html é uma cópia e pode estar desatualizado.
+- Para o jogo, confira os comandos de .github/workflows/check.yml na revisão em análise. Verifique código Luau e build Rojo. Para mudanças visuais ou de toque, registre evidência no cliente Roblox e identifique dispositivo e revisão.
 - Siga não solicita publicação. Para `/deploy`, consulte [docs/DEPLOY.md](docs/DEPLOY.md) e confira a autorização e o destino antes de executar. Preserve segredos no ambiente do GitHub.
 
 ## Regras locais
 
 - Fontes canônicas ficam em `src/` e `default.project.json`; `MiauBoom.rbxlx` é artefato gerado e não deve ser editado ou commitado.
+- A apresentação segue a [constituição do jogo](.specify/memory/constitution.md): a cena é a interface principal, e Studio + Rojo são o fluxo de desenvolvimento.
 - O servidor é a autoridade para moedas, XP, atributos, herança, compras, visitas e recibos. O cliente envia intenções e renderiza confirmações; nunca concede progresso localmente.
 - Toda mutação de progresso valida fase, geração, tipo, limites e replay. Falhas de save, conflito, filtro ou serviço devem falhar fechado, sem perfil vazio ou recompensa duplicada.
 - Funcionalidades sociais, premium e assets Cozy sem IDs Roblox aprovados permanecem desativadas ou usam fallback seguro até os gates externos correspondentes.

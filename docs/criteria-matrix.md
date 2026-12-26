@@ -1,11 +1,11 @@
 # Matriz de critérios automatizáveis
 
-`python3 tools/check_criteria.py` expande os 94 ACs diretamente dos `spec.md`, valida que cada um possui evidência local existente e marca a homologação real que continua não bloqueante. `python3 tools/verify.py` executa esse validador antes de compilar.
+`python3 tools/check_criteria.py` expande os 102 ACs diretamente dos `spec.md`, confere a contagem do manifesto e a existência dos oráculos locais mapeados, e sinaliza homologação real não bloqueante para desenvolvimento. `python3 tools/verify.py` executa esse validador antes de compilar. Um mapeamento não registra execução ou resultado.
 
 ## Leitura
 
 - `LOCAL`: comportamento coberto por testes offline e/ou gates determinísticos do repositório.
-- `LOCAL_AND_EXTERNAL_PENDING`: a lógica offline está coberta; a parte que exige Roblox Studio, DataStore, dispositivo, Creator Analytics, moderação ou autorização continua `BLOCKED` em `evidence/external.json`.
+- `LOCAL_AND_EXTERNAL_PENDING`: existe oráculo offline, mas a parte que exige Roblox Studio, DataStore, dispositivo, Creator Analytics, moderação ou autorização requer evidência real. Registrar indisponibilidade na verificação da spec; os gates de release MB-012 são registrados também em `evidence/external.json`.
 - A matriz não transforma playtest ausente em aprovação.
 
 | Specs | Evidência local comum | Pendências externas (ACs) |
@@ -23,6 +23,7 @@
 | MB-011 | `tests/receipts.luau` | AC1–AC4, AC6–AC7 |
 | MB-012 | `tests/release.luau`, `tests/test_release_modes.py`, `tools/check_release.py` | AC2–AC8 |
 | MB-013 | `tests/cozy.luau`, `tests/session_commands.luau` | AC2–AC10 |
+| MB-014 | `tests/care.luau`, `tests/cozy.luau`, `tests/client_session.luau`, `tests/session_commands.luau`, `tests/boom.luau`, `tools/verify.py` | AC1–AC6: layout e foco, contextos, BOOM, correlação gesto/comando e fallback no cliente; [oráculos por AC](../specs/014-cena-interativa/verification.md) |
 
 ## Gate externo
 

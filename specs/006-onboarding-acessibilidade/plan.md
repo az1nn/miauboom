@@ -16,7 +16,7 @@ Usar o desenho existente Rules → Main.server/Save → HUD/Room. Extrair módul
 ### Sequência técnica
 1. Mapear jornada e wireframes responsivos; revisão de conteúdo infantil.
 2. Implementar state machine FTUE com eventos confirmados e dismiss/resume.
-3. Refinar HUD, ícones, localização, ajustes de motion/som.
+3. Refinar foco, ícones e pistas nos alvos da cena; localizar texto e manter preferências de movimento/som no contexto dispensável de MB-014.
 4. Validar toque e acessibilidade em telas/dispositivos reais.
 5. Executar playtests guiados e livres, medir abandono e corrigir maiores fricções.
 

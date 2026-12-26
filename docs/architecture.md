@@ -9,7 +9,7 @@
 | Home | Inventory, layout, catálogo | FurnitureCatalog + LayoutRules |
 | Persistence | Schema, migração, revision, write consistency | Save + SchemaMigrator |
 | Transport | Validação, rate limit, idempotência, snapshots | Main.server + Commands |
-| Presentation | HUD, interação, animations e viewport | Hud, Room, BehaviorPresenter, CozyCatalog/Presenter (MB-013) |
+| Presentation | Cena, alvos acessíveis, contextos, animações e viewport | Hud, Room, CozyCatalog/Presenter (MB-013/014) |
 | Social | Capabilities de visita, projeções, coop | VisitService |
 | Commerce | Owned cosmetics, receipts e entitlements | ReceiptHandler/EntitlementService |
 | Observability | Eventos, funnels e métricas | Telemetry |
@@ -30,8 +30,8 @@ flowchart LR
  E --> P
 ```
 
-## Apresentação Cozy V1 (MB-013)
-Catálogo local versionado resolve chave semântica para Asset ID Roblox e recorte; PNG no Git não equivale a asset acessível. Renderer usa quarto e sprites do pacote, com fallback 3D, sem autoridade sobre regras. Nenhuma migração de perfil ou novo remoto para a apresentação. HUD e hotspots reutilizam o caminho de comandos; snapshot confirmado guia pose/crescimento/BOOM. Claims de Hud/Room coordenados com MB-003/005/006; futuro Home/Social reutiliza catálogo preservando mundo compartilhado.
+## Apresentação Cozy V1 e cena interativa (MB-013/014)
+Catálogo local versionado resolve chave semântica para Asset ID Roblox e recorte; PNG no Git não equivale a asset acessível. O renderer usa quarto e sprites do pacote, com fallback 3D, sem autoridade sobre regras. As imagens/objetos e o gato são os únicos alvos de cuidado normal; funções secundárias ficam em contextos dispensáveis. Os alvos reutilizam um caminho de comandos e o snapshot confirmado guia pose/crescimento/BOOM, sem novo remoto ou migração de perfil. MB-003/005/006 fornecem regras/fluxos; Home/Social preservam mundo compartilhado. Cliente interativo só em Roblox (Studio + Rojo para iteração); teste offline não substitui playtest.
 
 ## Protocolo e estado
 - Contrato legado CatAction(action, i, generation) deve ser reconciliado. Sugestão de novo envelope: {protocolVersion, actionId, requestId, generation?, expectedRevision?, input}. Input por comando com schema estrito; nenhuma confiança em valores econômicos do cliente.
@@ -52,7 +52,7 @@ Catálogo local versionado resolve chave semântica para Asset ID Roblox e recor
 - DataStore de teste isolado; nunca copiar dados reais sensíveis. Perfil é privado; visita recebe projeção allowlisted.
 
 ## Flags e config
-Feature flags server-side off até gate; se desativadas, preservam dados e propriedade. Candidatos: interactiveCare, personalities, stagedBoom, ftueV2, skillsV2, lineage, homeDecor, visits, premiumCosmetics. Config de econômia/crescimento única por build, revisada/testada; catálogo com IDs imutáveis e fallback visual.
+Feature flags server-side off até gate; se desativadas, preservam dados e propriedade. Em Studio, `RuntimeFeatures` libera apenas a simulação local de visitas e o caminho Cozy para exercitar a integração; a política nativa, a moderação e os assets continuam falhando fechado. Produção mantém `visits`, `premiumCosmetics` e `cozyAssets` desligadas até evidência externa real. Config de economia/crescimento única por build, revisada/testada; catálogo com IDs imutáveis e fallback visual.
 
 ## Testes
 | Camada | Objetivo |
