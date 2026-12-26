@@ -11,16 +11,20 @@ function db:UpdateAsync(k, fn)
     end
     return value
 end
-local a = S.open(db, "cat", R.new)
-local b = S.open(db, "cat", R.new)
+local a = assert(S.open(db, "cat", R.new))
+local b = assert(S.open(db, "cat", R.new))
 R.apply(a.profile, "care", 1)
 assert(S.write(a, "v1", a.profile))
 assert(S.write(a, "v1", a.profile))
 assert(not S.write(b, "stale", b.profile))
-local c = S.open(db, "cat", R.new)
+local c = assert(S.open(db, "cat", R.new))
 assert(c.profile.coins == 5 and c.profile.cat.poop)
 assert(S.write(c, "v2", c.profile))
 assert(not S.write(a, "v3", a.profile))
-db.cat.version = 2
-assert(not pcall(S.open, db, "cat", R.new))
-print("PASS: gravação, leitura, repetição, concorrência e versão desconhecida em memória")
+db.cat.version = 3
+assert(S.open(db, "cat", R.new) == nil)
+local v1 = {version = 1, token = "legacy", data = R.new()}
+db.legacy = v1
+local migrated = assert(S.open(db, "legacy", R.new, R.migrate))
+assert(migrated.migrated and migrated.revision == 0 and migrated.profile.cat.generation == 1)
+print("PASS: gravação v2, migração v1, repetição, concorrência e versão desconhecida em memória")

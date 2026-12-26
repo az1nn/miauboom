@@ -32,11 +32,31 @@ jobs:
           python3 tools/check_specs.py
           node skills/roblox/tests/validate-siga-modes.mjs
           python3 tools/test_publish.py
+          python3 tools/check_cozy_assets.py
+          python3 tests/test_external_evidence.py
+          python3 tools/check_release.py --mode local
           luau-compile --null src/*/*.luau
           luau tests/progress.luau
           luau tests/save.luau
           luau tests/care.luau
+          luau tests/care_config.luau
           luau tests/telemetry.luau
+          luau tests/telemetry_funnel.luau
+          luau tests/commands.luau
+          luau tests/schema.luau
+          luau tests/server_boundary.luau
+          luau tests/ac2_harness.luau
+          luau tests/ac3_harness.luau
+          luau tests/personalities.luau
+          luau tests/boom.luau
+          luau tests/ftue.luau
+          luau tests/cozy.luau
+          luau tests/skills.luau
+          luau tests/lineage.luau
+          luau tests/inventory.luau
+          luau tests/visits.luau
+          luau tests/receipts.luau
+          luau tests/release.luau
           luau tests/specs.luau
           rojo build -o MiauBoom.rbxlx
       - uses: actions/upload-artifact@v4

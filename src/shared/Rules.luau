@@ -4,6 +4,8 @@ local Family = require(if shared then shared.Family else "./Family")
 local Personality = require(if shared then shared.PersonalityCatalog else "./PersonalityCatalog")
 local Inventory = require(if shared then shared.Inventory else "./Inventory")
 local FTUE = require(if shared then shared.FTUE else "./FTUE")
+local CareConfig = require(if shared then shared.CareConfig else "./CareConfig")
+local SkillCatalog = require(if shared then shared.SkillCatalog else "./SkillCatalog")
 
 local R = {}
 R.traits = {"Força", "Sorte", "Carinho"}
@@ -26,10 +28,10 @@ local function valid(i, n)
 end
 
 local function statIndex(i)
-    if valid(i, 3) then return i end
+    if valid(i, #R.statKeys) then return i end
     if type(i) == "string" then
         for index, key in ipairs(R.statKeys) do
-            if key == i then return math.min(index, 3) end
+            if key == i then return index end
         end
     end
     return nil
@@ -60,6 +62,7 @@ local function kitten(generation, stats, coat, catId, parentId, personalityId)
         points = 0,
         skills = {true, false, false},
         gifts = {},
+        lastActionByKind = {},
         boomId = nil,
         boomOptions = nil,
     }
@@ -74,12 +77,17 @@ local function ensure(p)
     p.family.nextBoom = p.family.nextBoom or 0
     p.inventory = p.inventory or {version = Inventory.version, owned = {}, layout = {}, effectsApplied = {}}
     p.ftue = p.ftue or FTUE.new()
+    p.preferences = p.preferences or {reducedMotion = false, soundEnabled = true}
+    p.lastActionByKind = p.lastActionByKind or {}
     Inventory.migrate(p)
     if type(p.cat) ~= "table" then
         p.cat = kitten(1, {1, 1, 1}, 1)
     end
     p.cat.stats = p.cat.stats or {1, 1, 1}
+    p.cat.semanticStats = SkillCatalog.normalizeStats(p.cat.semanticStats or p.cat.stats)
+    for index, key in ipairs(R.statKeys) do p.cat.stats[index] = p.cat.semanticStats[key] end
     p.cat.skills = p.cat.skills or {true, false, false}
+    p.cat.skillIds = SkillCatalog.normalizeSkills(p.cat.skillIds or p.cat.skills)
     p.cat.needs = p.cat.needs or {55, 55, 55, 55}
     p.cat.personalityId = Personality.normalize(p.cat.personalityId)
     p.cat.stage = Growth.stage(p.cat.xp or 0)
@@ -122,7 +130,7 @@ function R.tick(p)
     local c = p.cat
     if c.phase == "care" then
         for i, value in ipairs(c.needs) do
-            c.needs[i] = math.max(0, value - math.max(3, 9 - (c.stats[3] or 1)))
+            c.needs[i] = math.max(0, value - CareConfig.decay((c.semanticStats and c.semanticStats.affection) or c.stats[3] or 1))
         end
     end
     c.stage = Growth.stage(c.xp or 0)
@@ -154,7 +162,7 @@ local function startBoom(p, c, before)
     return record
 end
 
-function R.apply(p, action, i)
+function R.apply(p, action, i, requestId)
     ensure(p)
     local c = p.cat
     if c.phase == "choose" then
@@ -184,19 +192,22 @@ function R.apply(p, action, i)
     end
 
     local index = statIndex(i)
-    if action == "buy" and valid(i, 3) then
-        local price = 15 * (i + 1)
-        local itemId = R.itemIds[i]
-        if p.owned[tostring(i)] or p.inventory.owned[itemId] then return false, "Você já tem esse item." end
-        if p.coins < price then return false, "Faltam moedas. Cuide do gatinho!" end
-        if c.stats[i] >= 10 then return false, "Atributo no máximo." end
-        p.coins -= price
-        p.owned[tostring(i)] = true
-        p.inventory.owned[itemId] = true
-        p.inventory.effectsApplied[itemId] = true
-        bonus(c.stats, i)
-        c.semanticStats[R.statKeys[i]] = c.stats[i]
-        return true, R.items[i] .. " adquirido! +1 " .. R.traits[i]
+    if action == "buy" then
+        local buyIndex = if valid(i, 3) then i else nil
+        local itemId = if buyIndex then R.itemIds[buyIndex] else if type(i) == "table" then i.itemId else i
+        buyIndex = buyIndex or (if type(itemId) == "string" then table.find(R.itemIds, itemId) else nil)
+        if not buyIndex or not itemId then return false, "Ação inválida." end
+        if c.stats[buyIndex] >= 10 then return false, "Atributo no máximo." end
+        local bought, itemOrReason = Inventory.buy(p, itemId, requestId)
+        if not bought then
+            if itemOrReason == "ALREADY_OWNED" then return false, "Você já tem esse item." end
+            if itemOrReason == "INSUFFICIENT_FUNDS" then return false, "Faltam moedas. Cuide do gatinho!" end
+            return false, itemOrReason
+        end
+        p.owned[tostring(buyIndex)] = true
+        bonus(c.stats, buyIndex)
+        c.semanticStats[R.statKeys[buyIndex]] = c.stats[buyIndex]
+        return true, R.items[buyIndex] .. " adquirido! +1 " .. R.traits[buyIndex]
     end
     if action == "train" and index then
         if c.points < 1 or c.stats[index] >= 10 then return false, "Sem pontos ou atributo no máximo." end
@@ -205,7 +216,12 @@ function R.apply(p, action, i)
         c.semanticStats[R.statKeys[index]] = c.stats[index]
         return true, "+1 " .. R.traits[index]
     end
-    if action ~= "care" or not valid(i, 6) then return false, "Ação inválida." end
+    if action == "affection" then
+        c.lastActionByKind = c.lastActionByKind or {}
+        c.lastActionByKind.affection = (c.lastActionByKind.affection or 0) + 1
+        return true, "Carinho recebido."
+    end
+    if action ~= "care" or not CareConfig.valid(i) then return false, "Ação inválida." end
     if i <= 4 then
         if c.needs[i] > 75 then return false, "Essa necessidade já está satisfeita." end
         if (i == 1 and c.poop) or (i == 2 and c.pee) then return false, "Limpe a sujeira primeiro." end
@@ -223,13 +239,17 @@ function R.apply(p, action, i)
     end
     c.careCount = (c.careCount or 0) + 1
     FTUE.advance(p.ftue, "care")
-    local reward = 4 + c.stats[2] + (if i >= 5 and c.skills[2] then 3 else 0)
+    local reward = CareConfig.reward(i, c.stats[2], if i >= 5 and c.skills[2] then 3 else 0)
     p.coins += reward
     local before = c.xp
-    local growth = 5 + c.stats[1] + (if i == 4 and c.skills[3] then 3 else 0)
+    local growth = CareConfig.growth(i, c.stats[1], if i == 4 and c.skills[3] then 3 else 0)
     c.xp = math.min(R.goal, c.xp + growth)
     c.stage = Growth.stage(c.xp)
-    if c.xp < R.goal and math.floor(c.xp / 30) > math.floor(before / 30) then c.points += 1 end
+    for _, transition in ipairs(Growth.transitions(before, c.xp)) do
+        if transition.kind == "stage" and transition.xp > 0 then
+            c.points = math.min(3, (c.points or 0) + 1)
+        end
+    end
     if c.xp >= R.goal then
         startBoom(p, c, before)
         FTUE.advance(p.ftue, "boom")

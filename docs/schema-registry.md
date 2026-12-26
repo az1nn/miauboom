@@ -22,7 +22,13 @@ Versões de saída NÃO foram pré-alocadas: cada mudança que alterar persistê
 ## Registro de implementação
 | Schema anterior | Schema novo | Migrator | Compatibilidade de leitura | Rollback/forward recovery | Evidência |
 |---|---|---|---|---|---|
-| 1 | A definir | A definir | A definir | A definir | A preencher |
+| 1 | 2 | `Save.migrate(profile, Rules)`; idempotent; legacy array fields preserved until MB-007 migration | v1 is accepted and upgraded in memory; v2 is the only write format | Forward-only: preserve original on migration failure; session blocked on incompatible data | `tests/schema.luau`, `tests/save.luau`; local PASS, Roblox DataStore evidence BLOCKED |
 
 ## Invariante de migração
+
+- v2 envelope: `version`, monotonic `revision`, `token`, server `updatedAt`, and `data`.
+- v1 reads are accepted only when `token` and `data` pass legacy validation; the first successful write emits v2.
+- Unknown versions, malformed envelopes, read failures, and write conflicts block the session; no empty profile is fabricated.
+- `Save.write` uses compare-and-swap on the prior token/revision and bounded retries belong to the caller.
+- Domain-level semantic-stat migration remains an explicit MB-007 operation; v2 does not silently invent historical values.
 Propriedade, moedas, habilidades já adquiridas, geração e alternativas em choose não podem sumir nem ser reaplicadas. Para histórico não existente na baseline, informar ausência em vez de inventar ancestrais.

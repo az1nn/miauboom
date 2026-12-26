@@ -1,33 +1,33 @@
 local Catalog = {}
 
-Catalog.version = 1
+Catalog.version = 2
 Catalog.defaultId = "neutral"
 Catalog.ids = {"playful", "sleepy", "curious", "affectionate", "mischievous"}
+
+-- Effects are presentation-only.  They have no economy, XP, or eligibility meaning.
+local function entry(id, localizationKey, preferredActions, idleStates, reactions)
+    return {
+        id = id,
+        localizationKey = localizationKey,
+        preferredActions = preferredActions,
+        idleStates = idleStates,
+        reactions = reactions,
+        effectIds = {},
+        effectCap = 1,
+        -- Legacy names retained for existing presenters/readers.
+        preference = preferredActions[1],
+        idle = idleStates,
+        effects = {careBonus = 0, idleWeight = 1},
+    }
+end
+
 Catalog.entries = {
-    neutral = {
-        id = "neutral", name = "Tranquilo", preference = "Cuidados equilibrados",
-        idle = {"blink", "look"}, effects = {careBonus = 0, idleWeight = 1},
-    },
-    playful = {
-        id = "playful", name = "Brincalhão", preference = "Brincar",
-        idle = {"bounce", "ball"}, effects = {careBonus = 0, idleWeight = 2},
-    },
-    sleepy = {
-        id = "sleepy", name = "Dorminhoco", preference = "Dormir",
-        idle = {"yawn", "nap"}, effects = {careBonus = 0, idleWeight = 2},
-    },
-    curious = {
-        id = "curious", name = "Curioso", preference = "Explorar objetos",
-        idle = {"sniff", "look"}, effects = {careBonus = 0, idleWeight = 2},
-    },
-    affectionate = {
-        id = "affectionate", name = "Carinhoso", preference = "Carinho",
-        idle = {"wave", "heart"}, effects = {careBonus = 0, idleWeight = 2},
-    },
-    mischievous = {
-        id = "mischievous", name = "Bagunceiro", preference = "Brincadeiras divertidas",
-        idle = {"tip", "hide"}, effects = {careBonus = 0, idleWeight = 2},
-    },
+    neutral = entry("neutral", "personality.neutral", {"care"}, {"blink", "look"}, {"calm", "content"}),
+    playful = entry("playful", "personality.playful", {"play", "toy"}, {"bounce", "ball"}, {"excited", "inviting"}),
+    sleepy = entry("sleepy", "personality.sleepy", {"rest", "nap"}, {"yawn", "nap"}, {"drowsy", "cozy"}),
+    curious = entry("curious", "personality.curious", {"explore", "toy"}, {"sniff", "look"}, {"interested", "surprised"}),
+    affectionate = entry("affectionate", "personality.affectionate", {"affection", "care"}, {"nuzzle", "heart"}, {"loving", "grateful"}),
+    mischievous = entry("mischievous", "personality.mischievous", {"play", "explore"}, {"tip", "hide"}, {"sly", "playful"}),
 }
 
 function Catalog.get(id)
