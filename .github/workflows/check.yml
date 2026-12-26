@@ -34,7 +34,8 @@ jobs:
           python3 tools/test_publish.py
           python3 tools/check_cozy_assets.py
           python3 tests/test_external_evidence.py
-          python3 tools/check_release.py --mode local
+          python3 tests/test_release_modes.py
+          python3 tools/check_release.py --mode development
           luau-compile --null src/*/*.luau
           luau tests/progress.luau
           luau tests/save.luau
@@ -77,6 +78,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: MiauBoom
+      - name: Validar gate estrito antes de publicar
+        run: python3 tools/check_release.py --mode release
       - name: Publicar no Roblox DEV
         env:
           ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}

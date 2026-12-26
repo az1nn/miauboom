@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Evaluate the release gates without contacting Roblox or publishing anything.
+"""Evaluate development readiness and strict release gates without publishing.
 
-The local mode deliberately reports unavailable Studio, device, moderation,
-Analytics, DataStore and owner-approval evidence as BLOCKED. BLOCKED is a
-successful check of the local gate (exit 0); it is not permission to publish.
+Development mode reports missing external evidence as DEV_READY with a pending
+list, so local implementation can continue. Release mode keeps missing evidence
+as BLOCKED and exits non-zero; it is the only mode suitable for publication.
 """
 from __future__ import annotations
 
@@ -100,6 +100,12 @@ def check_local_inputs() -> tuple[bool, list[str]]:
     return True, []
 
 
+def public_status(mode: str, strict_status: str) -> str:
+    if mode == "development" and strict_status == "BLOCKED":
+        return "DEV_READY"
+    return strict_status
+
+
 def evaluate(mode: str) -> dict[str, Any]:
     local_ok, local_reasons = check_local_inputs()
     digest = source_digest()
@@ -164,9 +170,18 @@ def evaluate(mode: str) -> dict[str, Any]:
         status = "NO-GO"
     elif any(item["status"] == "BLOCKED" for item in evidence):
         status = "BLOCKED"
+    strict_status = status
+    pending_external = [
+        item["id"]
+        for item in evidence
+        if item.get("external") and item["status"] == "BLOCKED"
+    ]
+    status = public_status(mode, strict_status)
     return {
         "mode": mode,
         "status": status,
+        "strictStatus": strict_status,
+        "pendingExternal": pending_external,
         "releaseId": f"local:{sha[:12] if sha else digest[:12]}",
         "buildSha": sha,
         "buildDigest": f"sha256:{digest}",
@@ -176,7 +191,7 @@ def evaluate(mode: str) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("local",), default="local")
+    parser.add_argument("--mode", choices=("development", "local", "release"), default="development")
     parser.add_argument("--json", action="store_true", dest="as_json")
     args = parser.parse_args(argv)
     result = evaluate(args.mode)
@@ -188,8 +203,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"buildDigest={result['buildDigest']}")
         for item in result["evidence"]:
             print(f"{item['id']}: {item['status']} — {item['detail']}")
+        if result["pendingExternal"]:
+            print("PENDING_EXTERNAL=" + ",".join(result["pendingExternal"]))
         print(f"STATUS: {result['status']}")
-    return 1 if result["status"] == "NO-GO" else 0
+    if result["status"] == "NO-GO":
+        return 1
+    if args.mode == "release" and result["status"] != "GO":
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

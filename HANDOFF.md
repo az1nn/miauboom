@@ -19,12 +19,13 @@ autorização serem registrados.
 
 - `011eb115f05bd5067f977eb5c7bdd8d3ed19af39` — implementação e validação externa.
 - `2642f262d6d3ac097b467f213d84bc98e5c19e98` — checklist prioritário de AC3–AC8.
+- `22a86e88458a7ae3544d9c452a90e099f4fe81e2` — correção dos imports de bootstrap e skill local de evidence.
 - `aftman.toml` possui alteração não atribuída; não incluir sem revisão.
 
 ## Próximo passo obrigatório
 
 Com o host Windows conectado pelo Rojo, abrir o Studio privado usando o SHA
-`2642f262d6d3ac097b467f213d84bc98e5c19e98`. O Rojo validado é o canal de sincronização;
+`22a86e88458a7ae3544d9c452a90e099f4fe81e2`. O Rojo validado é o canal de sincronização;
 o resultado do gate ainda precisa vir do Studio/Roblox:
 
 Começar por `MB-012-AC2`:
@@ -56,7 +57,9 @@ luau tests/ac2_harness.luau
 luau tests/ac3_harness.luau
 python3 tests/test_external_evidence.py
 python3 tools/check_external_evidence.py --sha "$(git rev-parse HEAD)"
-python3 tools/check_release.py --mode local
+python3 tools/check_release.py --mode development
+# Antes de /deploy:
+python3 tools/check_release.py --mode release
 ```
 
 ## Arquivos de referência
@@ -72,4 +75,5 @@ python3 tools/check_release.py --mode local
 - `check_cozy_assets.py`: PASS.
 - `tests/test_external_evidence.py`: PASS.
 - Rehearsals AC2/AC3 locais: PASS.
-- `check_release.py --mode local`: `BLOCKED` apenas por evidência externa ausente.
+- `check_release.py --mode development`: `DEV_READY`, com pendências externas listadas.
+- `check_release.py --mode release`: `BLOCKED` até os gates externos serem comprovados.

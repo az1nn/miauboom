@@ -40,8 +40,21 @@ Validação:
 
 ```bash
 python3 tools/check_external_evidence.py --sha "$(git rev-parse HEAD)"
-python3 tools/check_release.py --mode local
+python3 tools/check_release.py --mode development
 ```
+
+`development` é não bloqueante: com implementação local válida e evidência externa
+ausente, retorna `DEV_READY` e lista `PENDING_EXTERNAL`. Falhas locais ou evidência
+malformada continuam `NO-GO`.
+
+Antes de `/deploy`, usar o gate estrito:
+
+```bash
+python3 tools/check_release.py --mode release
+```
+
+`release` retorna `GO` somente quando todos os gates necessários estão comprovados;
+`BLOCKED`/`NO-GO` retorna código diferente de zero e impede publicação.
 
 ## Primeiro gate: MB-012-AC2
 

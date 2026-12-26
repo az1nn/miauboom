@@ -133,17 +133,26 @@ Não reaproveitar artefato de outro SHA, ambiente ou sessão.
 
 ## Validação final
 
-Após a última alteração de evidência:
+Durante o desenvolvimento, após cada alteração:
 
 ```bash
 python3 tests/test_external_evidence.py
 python3 tools/check_external_evidence.py --sha "$(git rev-parse HEAD)"
-python3 tools/check_release.py --mode local
+python3 tools/check_release.py --mode development
 ```
 
-Esperado enquanto faltar evidência externa: schema `PASS` e release `STATUS: BLOCKED`.
+`DEV_READY` significa que a implementação local está liberada para continuar e que
+existem pendências externas listadas em `PENDING_EXTERNAL`. Não tratar isso como
+autorização de publicação.
+
+Antes de `/deploy`, executar o gate estrito:
+
+```bash
+python3 tools/check_release.py --mode release
+```
+
 Só aceitar `GO` quando todos os gates necessários estiverem comprovados e AC8 estiver
-autorizado.
+autorizado. `BLOCKED` ou `NO-GO` no modo `release` impede a publicação.
 
 ## Formato de saída
 
