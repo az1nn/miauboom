@@ -4,10 +4,10 @@
   "status": "proposal",
   "date": "2026-12-25",
   "counts": {
-    "specs": 12,
-    "requirements": 90,
-    "acceptance_criteria": 84,
-    "tasks": 120
+    "specs": 13,
+    "requirements": 100,
+    "acceptance_criteria": 94,
+    "tasks": 132
   },
   "specs": [
     {
@@ -88,6 +88,19 @@
       "requirements": 7,
       "acceptance_criteria": 6,
       "tasks": 10,
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "MB-013",
+      "directory": "specs/013-visual-cozy-v1",
+      "title": "Evolução visual Cozy V1 e integração dos assets Roblox",
+      "milestone": "M1",
+      "depends_on": [
+        "MB-001"
+      ],
+      "requirements": 10,
+      "acceptance_criteria": 10,
+      "tasks": 12,
       "status": "NOT_STARTED"
     },
     {
@@ -173,7 +186,8 @@
         "MB-008",
         "MB-009",
         "MB-010",
-        "MB-011"
+        "MB-011",
+        "MB-013"
       ],
       "requirements": 8,
       "acceptance_criteria": 8,

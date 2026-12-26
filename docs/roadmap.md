@@ -7,7 +7,7 @@ Gates por feature, revisão exata, sem progresso presumido. Dependências são d
 | Marco | Specs | Entrega verificável | Gate |
 |---|---|---|---|
 | M0 Baseline | MB-001 | Build, CI, Studio, isolamento e DataStore testado | MB-001 ACs; acesso real ou BLOCKED |
-| M1 Core divertido | MB-002 → MB-003 → MB-004 → MB-005 → MB-006 | Telemetria mínima, cuidados, personalidades, BOOM, onboarding | Funil testado, ciclo completo, toque e reconexão |
+| M1 Core divertido | MB-002 → MB-003 → MB-004 → MB-005 → MB-006; **MB-013 P0 visual** | Telemetria mínima, cuidados, personalidades, BOOM, onboarding e Cozy V1 renderizado no cliente | Funil testado, ciclo completo, toque e reconexão; ACs visuais MB-013 e IDs reais |
 | M2 Linhagem | MB-007 → MB-008 | Atributos/skills, genética, álbum e história | Migrações e stress de gerações; sem duplicações |
 | M3 Casa | MB-009 | Inventário e decoração que sobrevivem ao BOOM | Compra, layout, migração e reconstrução reais |
 | M4 Vizinhança | MB-010 | Visitação autorizada e atividades cooperativas | Isolamento, revogação, moderação e performance multi-cliente |
@@ -17,6 +17,8 @@ Gates por feature, revisão exata, sem progresso presumido. Dependências são d
 flowchart TD
  A[MB-001 Baseline] --> B[MB-002 Telemetria]
  A --> C[MB-003 Cuidados]
+ A --> V[MB-013 Cozy V1]
+ V --> L
  B --> C
  C --> D[MB-004 Personalidades]
  C --> E[MB-005 BOOM]
@@ -43,6 +45,10 @@ flowchart TD
  J --> L
  K --> L
 ```
+
+### Prioridade visual — MB-013
+- Executar inventário, catálogo e composição de cuidados no M1 desde já, sem esperar homologação M0 ou moderação de assets. A integração de Room/Hud deve ser coordenada com MB-003/005/006; nenhum desenvolvimento concorrente conflitante.
+- Gate visual: pacote renderizado no Roblox DEV, seis ícones, variantes/poses compatíveis, tela cheia de cuidado, Android e fallback. MB-009/010 reusam o contrato sem revogar vila compartilhada; MB-012 inclui MB-013 como dependência de release.
 
 ### Paralelismo e conflitos
 - MB-006 e MB-007 podem ser preparadas após MB-005; execução em paralelo somente com claims explícitos e escopo sem conflito em HUD/Rules/Save.

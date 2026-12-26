@@ -9,7 +9,7 @@
 | Home | Inventory, layout, catálogo | FurnitureCatalog + LayoutRules |
 | Persistence | Schema, migração, revision, write consistency | Save + SchemaMigrator |
 | Transport | Validação, rate limit, idempotência, snapshots | Main.server + Commands |
-| Presentation | HUD, interação, animations e viewport | Hud, Room, BehaviorPresenter |
+| Presentation | HUD, interação, animations e viewport | Hud, Room, BehaviorPresenter, CozyCatalog/Presenter (MB-013) |
 | Social | Capabilities de visita, projeções, coop | VisitService |
 | Commerce | Owned cosmetics, receipts e entitlements | ReceiptHandler/EntitlementService |
 | Observability | Eventos, funnels e métricas | Telemetry |
@@ -29,6 +29,9 @@ flowchart LR
  N[Roblox commerce] --> E[Receipt handler]
  E --> P
 ```
+
+## Apresentação Cozy V1 (MB-013)
+Catálogo local versionado resolve chave semântica para Asset ID Roblox e recorte; PNG no Git não equivale a asset acessível. Renderer usa quarto e sprites do pacote, com fallback 3D, sem autoridade sobre regras. Nenhuma migração de perfil ou novo remoto para a apresentação. HUD e hotspots reutilizam o caminho de comandos; snapshot confirmado guia pose/crescimento/BOOM. Claims de Hud/Room coordenados com MB-003/005/006; futuro Home/Social reutiliza catálogo preservando mundo compartilhado.
 
 ## Protocolo e estado
 - Contrato legado CatAction(action, i, generation) deve ser reconciliado. Sugestão de novo envelope: {protocolVersion, actionId, requestId, generation?, expectedRevision?, input}. Input por comando com schema estrito; nenhuma confiança em valores econômicos do cliente.

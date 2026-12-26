@@ -4,7 +4,7 @@
 Preparar lançamento verificável, aquisição baseada em promessa verdadeira e feedback de qualidade em produção.
 
 ## Precondições
-- Reconciliar SHA/código, estado de entrega e dependências: MB-006, MB-008, MB-009, MB-010, MB-011.
+- Reconciliar SHA/código, estado de entrega e dependências: MB-006, MB-008, MB-009, MB-010, MB-011, MB-013.
 - Revisar [spec](spec.md) e registrar decisões pendentes em ADR usando o [template](../../docs/adr-template.md).
 - Confirmar toolchain e APIs Roblox vigentes; não alterar código canônico se a baseline divergente não estiver resolvida.
 

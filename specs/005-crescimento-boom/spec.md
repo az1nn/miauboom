@@ -63,6 +63,9 @@ Como jogador sensível a movimento, quero uma animação curta alternativa sem p
 ## Decisões
 Os requisitos são candidatos; itens explicitamente marcados como hipótese, ADR ou proposta precisam ser ratificados e validados antes de implementação definitiva. Ao identificar incompatibilidade com a baseline, registrar decisão e bloquear dependentes, não reinterpretar silenciosamente.
 
+## Integração visual transversal
+[MB-013](../013-visual-cozy-v1/spec.md): Crescimento, BOOM e escolha usam as camadas/poses Cozy compatíveis; não alteram thresholds, herança ou autoridade. Coordenar claims, sem bloquear implementação segura por homologação externa.
+
 ## Artefatos
 [Plano](plan.md) · [Tarefas](tasks.md) · [Modelo de dados](data-model.md) · [Contratos](contracts/README.md) · [Testes e homologação](verification.md)
 

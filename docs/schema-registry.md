@@ -14,6 +14,7 @@
 | Casa e propriedade | MB-009 | inventory, layout, legacy effects | Pendente |
 | Política de visita | MB-010 | visibility/projection (sessões efêmeras) | Pendente |
 | Cosméticos pagos | MB-011 | entitlements, durable ledger | Pendente |
+| Catálogo Cozy V1 | MB-013 | Manifesto visual client-only; sem alteração de DataStore | Sem migração planejada |
 | Release | MB-012 | manifest, compatible versions | Pendente |
 
 Versões de saída NÃO foram pré-alocadas: cada mudança que alterar persistência deve reconciliar versão real e registrar número monotônico, não presumir implementação sequencial ou uma versão por spec. Preferir leitores que reconheçam versões anteriores e migração serial; flag OFF preserva dados. Cada migração precisa fixtures v1 e intermediárias, teste de ausência/campo inválido, teste de reexecução e teste de downgrade/rollback planejado.

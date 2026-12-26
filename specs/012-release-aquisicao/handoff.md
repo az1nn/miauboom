@@ -1,7 +1,7 @@
 # Handoff — MB-012
 
 - Estado: NOT_STARTED; pacote documental de proposta.
-- Dependências: MB-006, MB-008, MB-009, MB-010, MB-011
+- Dependências: MB-006, MB-008, MB-009, MB-010, MB-011, MB-013
 - Próxima tarefa: MB-012-T01
 - Revisão de implementação: NÃO DEFINIDA
 - Evidências de implementação: NENHUMA

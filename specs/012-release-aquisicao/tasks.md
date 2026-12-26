@@ -1,5 +1,5 @@
 # Tarefas SDD — MB-012
-**Estado:** todas pendentes. **Marco:** M5. **Dependências:** MB-006, MB-008, MB-009, MB-010, MB-011.
+**Estado:** todas pendentes. **Marco:** M5. **Dependências:** MB-006, MB-008, MB-009, MB-010, MB-011, MB-013.
 
 Cada tarefa deve deixar evidência (diff, teste, ADR ou relatório) e ser pequena o suficiente para revisão. Não marcar concluída só porque uma descrição foi criada. Executar na ordem indicada salvo replanejamento explícito. Não há execução concorrente sobre os mesmos módulos de domínio/save sem coordenação e reconciliação.
 

@@ -7,6 +7,7 @@
 | MB-004 | M1 | Personalidades e comportamento | MB-004-FR01…FR07 | MB-004-AC1…AC6 | NOT_STARTED |
 | MB-005 | M1 | Fases de crescimento e espetáculo BOOM | MB-005-FR01…FR08 | MB-005-AC1…AC7 | NOT_STARTED |
 | MB-006 | M1 | Primeira sessão, acessibilidade e descoberta | MB-006-FR01…FR07 | MB-006-AC1…AC6 | NOT_STARTED |
+| MB-013 | M1 | Evolução visual Cozy V1 e integração dos assets Roblox | MB-013-FR01…FR10 | MB-013-AC1…AC10 | NOT_STARTED |
 | MB-007 | M2 | Atributos e habilidades significativas | MB-007-FR01…FR07 | MB-007-AC1…AC7 | NOT_STARTED |
 | MB-008 | M2 | Genética, herança, álbum e linhagens | MB-008-FR01…FR08 | MB-008-AC1…AC8 | NOT_STARTED |
 | MB-009 | M3 | Casa, mobília e inventário permanente | MB-009-FR01…FR08 | MB-009-AC1…AC7 | NOT_STARTED |
@@ -101,6 +102,17 @@
 | MB-012-AC6 | [verification](../specs/012-release-aquisicao/verification.md) | MB-012-T09 | NOT_RUN |
 | MB-012-AC7 | [verification](../specs/012-release-aquisicao/verification.md) | MB-012-T09 | NOT_RUN |
 | MB-012-AC8 | [verification](../specs/012-release-aquisicao/verification.md) | MB-012-T09 | NOT_RUN |
+
+| MB-013-AC1 | [verification](../specs/013-visual-cozy-v1/verification.md) | MB-013-T11 | NOT_RUN |
+| MB-013-AC2 | [verification](../specs/013-visual-cozy-v1/verification.md) | MB-013-T11 | NOT_RUN |
+| MB-013-AC3 | [verification](../specs/013-visual-cozy-v1/verification.md) | MB-013-T11 | NOT_RUN |
+| MB-013-AC4 | [verification](../specs/013-visual-cozy-v1/verification.md) | MB-013-T11 | NOT_RUN |
+| MB-013-AC5 | [verification](../specs/013-visual-cozy-v1/verification.md) | MB-013-T11 | NOT_RUN |
+| MB-013-AC6 | [verification](../specs/013-visual-cozy-v1/verification.md) | MB-013-T11 | NOT_RUN |
+| MB-013-AC7 | [verification](../specs/013-visual-cozy-v1/verification.md) | MB-013-T11 | NOT_RUN |
+| MB-013-AC8 | [verification](../specs/013-visual-cozy-v1/verification.md) | MB-013-T11 | NOT_RUN |
+| MB-013-AC9 | [verification](../specs/013-visual-cozy-v1/verification.md) | MB-013-T11 | NOT_RUN |
+| MB-013-AC10 | [verification](../specs/013-visual-cozy-v1/verification.md) | MB-013-T11 | NOT_RUN |
 
 Todos critérios estão pendentes. A matriz é inventário normativo de cobertura, não relatório de teste. Para cada FR, manter vínculo explícito com AC(s) na implementação; se requisito não coberto, incluir caso antes de fechar spec.
 
@@ -197,3 +209,13 @@ Todos critérios estão pendentes. A matriz é inventário normativo de cobertur
 | MB-012-FR06 | MB-012-AC6 | MB-012-T09 | NOT_RUN |
 | MB-012-FR07 | MB-012-AC7 | MB-012-T09 | NOT_RUN |
 | MB-012-FR08 | MB-012-AC8 | MB-012-T09 | NOT_RUN |
+| MB-013-FR01 | MB-013-AC1 | MB-013-T11 | NOT_RUN |
+| MB-013-FR02 | MB-013-AC2, MB-013-AC9 | MB-013-T11 | NOT_RUN |
+| MB-013-FR03 | MB-013-AC3, MB-013-AC8 | MB-013-T11 | NOT_RUN |
+| MB-013-FR04 | MB-013-AC4, MB-013-AC7 | MB-013-T11 | NOT_RUN |
+| MB-013-FR05 | MB-013-AC5, MB-013-AC8 | MB-013-T11 | NOT_RUN |
+| MB-013-FR06 | MB-013-AC6 | MB-013-T11 | NOT_RUN |
+| MB-013-FR07 | MB-013-AC7 | MB-013-T11 | NOT_RUN |
+| MB-013-FR08 | MB-013-AC3, MB-013-AC5, MB-013-AC8 | MB-013-T11 | NOT_RUN |
+| MB-013-FR09 | MB-013-AC2, MB-013-AC9 | MB-013-T11 | NOT_RUN |
+| MB-013-FR10 | MB-013-AC9, MB-013-AC10 | MB-013-T11 | NOT_RUN |
