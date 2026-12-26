@@ -1,0 +1,184 @@
+{
+  "project": "Miau Boom",
+  "baseline": "Roblox v0.1",
+  "status": "proposal",
+  "date": "2026-12-25",
+  "counts": {
+    "specs": 12,
+    "requirements": 90,
+    "acceptance_criteria": 84,
+    "tasks": 120
+  },
+  "specs": [
+    {
+      "id": "MB-001",
+      "directory": "specs/001-baseline-homologacao",
+      "title": "Baseline, homologação e integridade",
+      "milestone": "M0",
+      "depends_on": [],
+      "requirements": 7,
+      "acceptance_criteria": 7,
+      "tasks": 10,
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "MB-002",
+      "directory": "specs/002-telemetria-privacidade",
+      "title": "Telemetria, funil e qualidade",
+      "milestone": "M1",
+      "depends_on": [
+        "MB-001"
+      ],
+      "requirements": 6,
+      "acceptance_criteria": 6,
+      "tasks": 10,
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "MB-003",
+      "directory": "specs/003-cuidados-interativos",
+      "title": "Cuidados interativos, bem-estar e ritmo",
+      "milestone": "M1",
+      "depends_on": [
+        "MB-001",
+        "MB-002"
+      ],
+      "requirements": 8,
+      "acceptance_criteria": 7,
+      "tasks": 10,
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "MB-004",
+      "directory": "specs/004-personalidades",
+      "title": "Personalidades e comportamento",
+      "milestone": "M1",
+      "depends_on": [
+        "MB-003"
+      ],
+      "requirements": 7,
+      "acceptance_criteria": 6,
+      "tasks": 10,
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "MB-005",
+      "directory": "specs/005-crescimento-boom",
+      "title": "Fases de crescimento e espetáculo BOOM",
+      "milestone": "M1",
+      "depends_on": [
+        "MB-003",
+        "MB-004"
+      ],
+      "requirements": 8,
+      "acceptance_criteria": 7,
+      "tasks": 10,
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "MB-006",
+      "directory": "specs/006-onboarding-acessibilidade",
+      "title": "Primeira sessão, acessibilidade e descoberta",
+      "milestone": "M1",
+      "depends_on": [
+        "MB-002",
+        "MB-003",
+        "MB-005"
+      ],
+      "requirements": 7,
+      "acceptance_criteria": 6,
+      "tasks": 10,
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "MB-007",
+      "directory": "specs/007-atributos-habilidades",
+      "title": "Atributos e habilidades significativas",
+      "milestone": "M2",
+      "depends_on": [
+        "MB-005",
+        "MB-004"
+      ],
+      "requirements": 7,
+      "acceptance_criteria": 7,
+      "tasks": 10,
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "MB-008",
+      "directory": "specs/008-genetica-linhagens",
+      "title": "Genética, herança, álbum e linhagens",
+      "milestone": "M2",
+      "depends_on": [
+        "MB-005",
+        "MB-007"
+      ],
+      "requirements": 8,
+      "acceptance_criteria": 8,
+      "tasks": 10,
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "MB-009",
+      "directory": "specs/009-casa-inventario",
+      "title": "Casa, mobília e inventário permanente",
+      "milestone": "M3",
+      "depends_on": [
+        "MB-003",
+        "MB-005",
+        "MB-008"
+      ],
+      "requirements": 8,
+      "acceptance_criteria": 7,
+      "tasks": 10,
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "MB-010",
+      "directory": "specs/010-vizinhanca-multiplayer",
+      "title": "Vizinhança e convivência segura",
+      "milestone": "M4",
+      "depends_on": [
+        "MB-009",
+        "MB-008",
+        "MB-002"
+      ],
+      "requirements": 8,
+      "acceptance_criteria": 8,
+      "tasks": 10,
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "MB-011",
+      "directory": "specs/011-monetizacao-cosmetica",
+      "title": "Monetização cosmética justa",
+      "milestone": "M5",
+      "depends_on": [
+        "MB-009",
+        "MB-002",
+        "MB-001"
+      ],
+      "requirements": 8,
+      "acceptance_criteria": 7,
+      "tasks": 10,
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "MB-012",
+      "directory": "specs/012-release-aquisicao",
+      "title": "Release, performance e aquisição ética",
+      "milestone": "M5",
+      "depends_on": [
+        "MB-006",
+        "MB-008",
+        "MB-009",
+        "MB-010",
+        "MB-011"
+      ],
+      "requirements": 8,
+      "acceptance_criteria": 8,
+      "tasks": 10,
+      "status": "NOT_STARTED"
+    }
+  ]
+}

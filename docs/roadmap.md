@@ -1,0 +1,49 @@
+# Roadmap — Miau Boom SDD
+## Regra de execução
+Gates por feature, revisão exata, sem progresso presumido. Dependências são de domínio, não apenas de calendário. Marcos foram agrupados por entrega; não prometem prazo/datas. Nenhuma publicação automática.
+
+| Marco | Specs | Entrega verificável | Gate |
+|---|---|---|---|
+| M0 Baseline | MB-001 | Build, CI, Studio, isolamento e DataStore testado | MB-001 ACs; acesso real ou BLOCKED |
+| M1 Core divertido | MB-002 → MB-003 → MB-004 → MB-005 → MB-006 | Telemetria mínima, cuidados, personalidades, BOOM, onboarding | Funil testado, ciclo completo, toque e reconexão |
+| M2 Linhagem | MB-007 → MB-008 | Atributos/skills, genética, álbum e história | Migrações e stress de gerações; sem duplicações |
+| M3 Casa | MB-009 | Inventário e decoração que sobrevivem ao BOOM | Compra, layout, migração e reconstrução reais |
+| M4 Vizinhança | MB-010 | Visitação autorizada e atividades cooperativas | Isolamento, revogação, moderação e performance multi-cliente |
+| M5 Release | MB-011, MB-012 | Monetização cosmética opcional e release | Segurança, receipts quando ativos, GO/NO-GO e autorização |
+
+```mermaid
+flowchart TD
+ A[MB-001 Baseline] --> B[MB-002 Telemetria]
+ A --> C[MB-003 Cuidados]
+ B --> C
+ C --> D[MB-004 Personalidades]
+ C --> E[MB-005 BOOM]
+ D --> E
+ B --> F[MB-006 FTUE]
+ C --> F
+ E --> F
+ D --> G[MB-007 Atributos]
+ E --> G
+ E --> H[MB-008 Linhagem]
+ G --> H
+ C --> I[MB-009 Casa]
+ E --> I
+ H --> I
+ B --> J[MB-010 Social]
+ H --> J
+ I --> J
+ A --> K[MB-011 Cosméticos]
+ B --> K
+ I --> K
+ F --> L[MB-012 Release]
+ H --> L
+ I --> L
+ J --> L
+ K --> L
+```
+
+### Paralelismo e conflitos
+- MB-006 e MB-007 podem ser preparadas após MB-005; execução em paralelo somente com claims explícitos e escopo sem conflito em HUD/Rules/Save.
+- MB-010 e MB-011 podem ser planejadas depois de MB-009; ambos afetam servidor, segurança e persistência. Integrar serialmente ou coordenar revisões.
+- Mudança compartilhada de schema, catálogo, protocolo, assets ou regra exige uma autoridade e ADR antes de branches divergentes.
+- MB-012 pode lançar subset apenas com revisão documentada de escopo e aprovação do dono, flags OFF para features não homologadas e ausência de dependência quebrada. Não declarar feature concluída por estar desligada.
