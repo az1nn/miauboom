@@ -11,14 +11,14 @@ paper.BorderSizePixel = 0
 paper.BackgroundColor3 = Color3.new(1, 1, 1)
 local wash = Instance.new("UIGradient", paper)
 wash.Rotation = 65
-wash.Color = ColorSequence.new(Color3.fromHex("463863"), Color3.fromHex("211E38"))
+wash.Color = ColorSequence.new(Color3.fromHex("744736"), Color3.fromHex("512F29"))
 paper.Parent = backdrop
 local loading = Instance.new("TextLabel")
 loading.Size = UDim2.fromScale(1, 1)
 loading.BackgroundTransparency = 1
 loading.Font = Enum.Font.GothamBold
 loading.TextSize = 22
-loading.TextColor3 = Color3.fromHex("FFF2D9")
+loading.TextColor3 = Color3.fromHex("FFF6E5")
 loading.Text = "Preparando a casinha..."
 loading.Parent = paper
 backdrop.Parent = playerGui
@@ -36,10 +36,10 @@ gui.Parent = playerGui
 local function color(s)
     return Color3.fromHex(s)
 end
-local dark = "27233B"
-local milk = "FFF2D9"
-local mint = "8DE4BC"
-local gold = "FFCB64"
+local dark = "512F29"
+local milk = "FFF6E5"
+local mint = "BFE4CE"
+local gold = "FFE199"
 local function box(kind, parent, x, y, w, h, bg, label, size)
     local o = Instance.new(kind)
     o.Size = UDim2.fromOffset(w, h)
@@ -71,7 +71,7 @@ local scene = box("Frame", canvas, 0, 0, 360, 300)
 local controls = box("Frame", canvas, 0, 300, 360, 320)
 local title = box("TextLabel", scene, 6, 0, 215, 37, nil, "MIAU BOOM", 17)
 local wallet = box("TextLabel", scene, 228, 3, 126, 31, gold, "0 moedas")
-local view = box("ViewportFrame", scene, 6, 41, 348, 218, "93CACC")
+local view = box("ViewportFrame", scene, 6, 41, 348, 218, "C7E7FA")
 loading:Destroy()
 local room, petCat = require(script.Parent:WaitForChild("Room"))(view, R.goal)
 local overlay = box("Frame", scene, 0, 0, 1, 1)
@@ -92,8 +92,8 @@ local objects = {
     target(0.36, 0.84, 0.12, 0.24, "Xixi"),
     target(0.64, 0.84, 0.12, 0.24, "Coco"),
 }
-local track = box("Frame", scene, 6, 265, 348, 31, "514768")
-local bar = box("Frame", track, 0, 0, 0, 31, "A75259")
+local track = box("Frame", scene, 6, 265, 348, 31, "472821")
+local bar = box("Frame", track, 0, 0, 0, 31, "91452F")
 local progress = box("TextLabel", track, 0, 0, 348, 31, nil, "")
 local function layout()
     local v = back.AbsoluteSize
@@ -132,6 +132,7 @@ local function button(x, y, w, h, label, bg, callback)
     b.Activated:Connect(callback)
     return b
 end
+local actionColors = { "FFD5BC", "C7E7FA", "FFB78A", "E4D9FA", gold, mint }
 local careButtons = {}
 local function care(i)
     if current ~= 1 or not profile or profile.cat.phase ~= "care" then return end
@@ -164,10 +165,10 @@ local function update()
         for i, b in careButtons do
             local ready, reason = Care.status(c, i)
             local urgent = i <= 4 and c.needs[i] <= 25
-            b.BackgroundColor3 = color(if not ready then "D6CFE4" elseif urgent or i > 4 then "FFCA99" else mint)
+            b.BackgroundColor3 = color(if not ready then "E6DBD2" elseif urgent then gold else actionColors[i])
             b.AutoButtonColor = ready
             if i <= 4 then
-                b.Text = R.actions[i] .. "  " .. c.needs[i] .. "%" .. (if not ready and c.needs[i] <= 75 then "\n" .. reason else "")
+                b.Text = R.actions[i] .. "  " .. c.needs[i] .. "%" .. (if urgent and ready then " !" else "") .. (if not ready and c.needs[i] <= 75 then "\n" .. reason else "")
                 b.Meter.Fill.Size = UDim2.fromScale(c.needs[i]/100, 1)
             else
                 b.Text = if ready then R.actions[i] .. "  !" else (if i == 5 then "Xixi" else "Cocô") .. "  ✓"
@@ -193,7 +194,7 @@ local function render()
                 b.TextSize = 14
                 local line = box("Frame", b, 14, 41, 143, 4, "FFFFFF")
                 line.Name = "Meter"
-                box("Frame", line, 0, 0, 0, 4, "514768").Name = "Fill"
+                box("Frame", line, 0, 0, 0, 4, "472821").Name = "Fill"
             end
         end
         local name = box("TextBox", page, 6, 164, 212, 48, milk, "")
