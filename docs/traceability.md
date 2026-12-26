@@ -102,7 +102,6 @@
 | MB-012-AC6 | [verification](../specs/012-release-aquisicao/verification.md) | MB-012-T09 | NOT_RUN |
 | MB-012-AC7 | [verification](../specs/012-release-aquisicao/verification.md) | MB-012-T09 | NOT_RUN |
 | MB-012-AC8 | [verification](../specs/012-release-aquisicao/verification.md) | MB-012-T09 | NOT_RUN |
-
 | MB-013-AC1 | [verification](../specs/013-visual-cozy-v1/verification.md) | MB-013-T11 | NOT_RUN |
 | MB-013-AC2 | [verification](../specs/013-visual-cozy-v1/verification.md) | MB-013-T11 | NOT_RUN |
 | MB-013-AC3 | [verification](../specs/013-visual-cozy-v1/verification.md) | MB-013-T11 | NOT_RUN |
