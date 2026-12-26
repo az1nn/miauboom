@@ -6,7 +6,7 @@ local rgb = Color3.fromRGB
 local coats = { rgb(251, 164, 71), rgb(134, 141, 179), rgb(252, 216, 177) }
 local cream = rgb(255, 244, 218)
 local pink = rgb(255, 133, 151)
-local ink = rgb(49, 35, 54)
+local ink = rgb(81, 47, 41)
 local function piece(parent, size, pos, color, ball)
     local p = Instance.new("Part")
     p.Anchored = true
@@ -42,7 +42,17 @@ local function cat(world, coat)
         end
     end
     add(0, 2, 1.15, 0.25, 0.17, 0.14, pink)
-    add(0, 1.36, 0.78, 0.32, 0.32, 0.26, rgb(255, 205, 64))
+    -- As marcas acompanham o tom da pelagem e a escala do modelo.
+    for j = -1, 1 do
+        add(j * 0.32, 2.88, 0.81, 0.14, 0.46, 0.18, coat:Lerp(ink, 0.32), -j * 0.22)
+    end
+    add(0, 1.33, 0.79, 1.62, 0.35, 0.4, rgb(100, 190, 155))
+    local sun = rgb(255, 209, 89)
+    for j = 0, 4 do
+        local angle = j * math.pi * 0.4
+        add(-math.sin(angle) * 0.085, 1.26 + math.cos(angle) * 0.085, 1.02,
+            0.12, 0.25, 0.08, sun, angle)
+    end
     add(1.26, 1, -0.48, 0.56, 1.86, 0.55, coat, -0.56)
     add(1.66, 1.7, -0.48, 0.55, 0.65, 0.55, cream)
     model.WorldPivot = F()
@@ -55,7 +65,7 @@ return function(view, goal)
     camera.FieldOfView = 35
     camera.CFrame = CFrame.lookAt(V(0, 8, 19), V(0, 3, 0))
     view.CurrentCamera = camera
-    view.Ambient = rgb(190, 178, 184)
+    view.Ambient = rgb(209, 190, 172)
     view.LightDirection = V(-0.4, -1, -0.6)
     local house, pet, pee, poop, explosion, twins
     local ball, heart
@@ -78,7 +88,7 @@ return function(view, goal)
         block(0, 3.5, -5, 16, 7, 0.5, wall)
         for _, k in { -1, 1 } do
             block(k * 8, 3.5, 0, 0.4, 7, 10, wall)
-            block(k * 4.25, 8, -4.9, 9.3, 0.72, 2, rgb(185, 73, 74), -k * 0.25)
+            block(k * 4.25, 8, -4.9, 9.3, 0.72, 2, rgb(191, 103, 68), -k * 0.25)
             block(k * 4.8, 4, -4.63, 3.4, 3.8, 0.3, cream)
             for _, j in { -1, 1 } do
                 for _, l in { -1, 1 } do
@@ -96,17 +106,23 @@ return function(view, goal)
         for _, k in { -1, 1 } do
             block(k*4.8, 1.99, -4.3, 4.2, 0.22, 0.8, cream)
             for _, j in { -1, 1 } do
-                block(k*4.8 + j*1.72, 4.24, -4.18, 0.5, 4, 0.34, pink, j*0.07)
+                block(k*4.8 + j*1.72, 4.24, -4.18, 0.5, 4, 0.34, rgb(255, 183, 138), j*0.07)
             end
-            block(k*4.8, 6.3, -4.24, 4.2, 0.32, 0.37, pink)
+            block(k*4.8, 6.3, -4.24, 4.2, 0.32, 0.37, rgb(255, 183, 138))
         end
         round(0, 0.03, 0, 10, 0.15, 7, cream)
-        round(0, 0.08, 0, 9.4, 0.16, 6.4, rgb(116, 203, 185))
+        round(0, 0.08, 0, 9.4, 0.16, 6.4, rgb(165, 214, 183))
+        -- Varal preso à casa para acompanhar o BOOM.
+        for j = -2, 2 do
+            local y = 5.45 + j*j*0.14
+            block(j*0.95, y, -4.66, 1.04, 0.055, 0.08, ink, j*0.28)
+            block(j*0.95, y-0.24, -4.56, 0.32, 0.32, 0.12, rgb(255, 198, 73), math.pi/4)
+        end
         -- Bola de lã e caminha com almofada.
-        ball = round(-6, 0.9, -1.6, 1.8, 1.8, 1.8, rgb(180, 110, 220))
-        round(5.9, 0.43, -1.7, 3.9, 0.92, 3.4, rgb(177, 122, 211))
+        ball = round(-6, 0.9, -1.6, 1.8, 1.8, 1.8, rgb(253, 125, 103))
+        round(5.9, 0.43, -1.7, 3.9, 0.92, 3.4, rgb(226, 125, 76))
         round(5.9, 0.85, -1.7, 3.5, 0.7, 3, cream)
-        round(5.9, 1.1, -2.6, 3.6, 1.45, 1.2, rgb(237, 181, 245))
+        round(5.9, 1.1, -2.6, 3.6, 1.45, 1.2, rgb(255, 183, 138))
         for j = -1, 1 do
             round(5 + j*0.43, 0.86, 2.8, 0.46, 0.4, 0.46, rgb(169, 92, 47))
         end
